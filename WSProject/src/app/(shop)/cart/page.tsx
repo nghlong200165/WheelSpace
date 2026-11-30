@@ -13,7 +13,7 @@ export default async function CartPage() {
         <h1 className="text-4xl font-light tracking-tight">Giỏ hàng của bạn</h1>
       </div>
       <CartView
-        shippingFee={settings.shippingFee}
+        shippingFees={settings.shippingFees}
         freeShippingThreshold={settings.freeShippingThreshold}
         messengerUrl={settings.messengerUrl}
         contactPhone={settings.contactPhone}

@@ -23,7 +23,15 @@ export default async function OrderLookupPage() {
           Nhập mã đơn trong tin nhắn xác nhận và số điện thoại bạn dùng khi đặt hàng.
         </p>
       </div>
-      <OrderLookup messengerUrl={settings.messengerUrl} />
+      <OrderLookup
+        messengerUrl={settings.messengerUrl}
+        bank={{
+          bankName: settings.bankName,
+          bankAccountNumber: settings.bankAccountNumber,
+          bankAccountName: settings.bankAccountName,
+          bankQrImage: settings.bankQrImage,
+        }}
+      />
     </div>
   );
 }

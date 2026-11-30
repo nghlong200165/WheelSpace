@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { OrderStatusBadge } from "@/components/admin/OrderStatusBadge";
+import { OrderStatusBadge } from "@/components/ui/OrderStatusBadge";
 import { buttonSecondary } from "@/components/ui/fields";
 import { requireAdmin } from "@/server/auth/session";
 import { listOrdersForAdmin } from "@/server/services/orders";

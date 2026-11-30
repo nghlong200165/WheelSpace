@@ -58,6 +58,8 @@ export function RouteProgress() {
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
       clear();
+      // Leaving the shop (e.g. to /admin) unmounts this mid-navigation: never leave the page dimmed.
+      delete document.documentElement.dataset.navigating;
     };
   }, []);
 

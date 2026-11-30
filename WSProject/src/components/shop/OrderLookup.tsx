@@ -5,6 +5,7 @@ import { startTransition, useActionState, useEffect, useRef, type FormEvent } fr
 import { lookupOrderAction, type OrderLookupState } from "@/server/actions/orders";
 import { FormMessage, TextField } from "@/components/ui/fields";
 import { formatOrderTime, formatVnd } from "@/lib/format";
+import type { BankTransferInfo } from "@/lib/schemas/settings";
 import {
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
@@ -13,11 +14,12 @@ import {
 } from "@/lib/schemas/order";
 import { ArrowRightIcon, ChatIcon } from "./icons";
 import { OrderTrack } from "./OrderTrack";
+import { TransferInstructions } from "./TransferInstructions";
 
 const INITIAL: OrderLookupState = {};
 
 // Order code + phone form; the result renders below it. The phone never goes into the URL.
-export function OrderLookup({ messengerUrl }: { messengerUrl: string }) {
+export function OrderLookup({ messengerUrl, bank }: { messengerUrl: string; bank: BankTransferInfo }) {
   const [state, formAction, pending] = useActionState(lookupOrderAction, INITIAL);
   const errors = state.fieldErrors ?? {};
   const result = useRef<HTMLDivElement>(null);
@@ -52,15 +54,17 @@ export function OrderLookup({ messengerUrl }: { messengerUrl: string }) {
 
       {state.order && (
         <div ref={result} className="scroll-mt-28">
-          <OrderResult key={state.order.code} order={state.order} messengerUrl={messengerUrl} />
+          <OrderResult key={state.order.code} order={state.order} messengerUrl={messengerUrl} bank={bank} />
         </div>
       )}
     </div>
   );
 }
 
-function OrderResult({ order, messengerUrl }: { order: OrderLookupDTO; messengerUrl: string }) {
+function OrderResult({ order, messengerUrl, bank }: { order: OrderLookupDTO; messengerUrl: string; bank: BankTransferInfo }) {
   const cancelled = order.status === "cancelled";
+  // Shown again here in case the customer closed the "order placed" page before paying.
+  const awaitingTransfer = order.paymentMethod === "transfer" && order.paymentStatus === "pending" && !cancelled;
   return (
     <section aria-label={`Đơn hàng ${order.code}`} className="flex flex-col gap-12 border-t border-line pt-12">
       <div className="flex flex-wrap items-end justify-between gap-6">
@@ -83,6 +87,7 @@ function OrderResult({ order, messengerUrl }: { order: OrderLookupDTO; messenger
           Đơn hàng này đã bị hủy. Nếu bạn chưa yêu cầu hủy hoặc cần đặt lại, hãy nhắn tin cho chúng tôi.
         </p>
       ) : null}
+      {awaitingTransfer && bank.bankQrImage && <TransferInstructions bank={bank} amount={order.total} code={order.code} />}
       <OrderTrack order={order} />
 
       <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr]">

@@ -131,20 +131,3 @@ export function OrderNoteForm({ code, note }: { code: string; note: string }) {
     </form>
   );
 }
-
-export function CopyButton({ text, label = "Sao chép" }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
-      className="cursor-pointer text-[13px] underline"
-    >
-      {copied ? "Đã sao chép ✓" : label}
-    </button>
-  );
-}

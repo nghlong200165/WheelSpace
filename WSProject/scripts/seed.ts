@@ -14,6 +14,7 @@ import { ensureOwner } from "@/server/services/admins";
 import { productInputSchema, type ProductInput } from "@/lib/schemas/product";
 import { DEFAULT_SETTINGS } from "@/lib/schemas/settings";
 import type { OrderStatus } from "@/lib/schemas/order";
+import { defaultShippingFee } from "@/lib/shipping";
 
 type SampleProduct = Pick<ProductInput, "code" | "name" | "brand" | "price" | "rarity" | "condition" | "stock"> &
   Partial<ProductInput>;
@@ -97,7 +98,7 @@ const SAMPLE_PHONE = "0901234567";
 const SAMPLE_ORDERS: {
   code: string;
   items: [productCode: string, quantity: number][];
-  paymentMethod: "cod" | "payos";
+  paymentMethod: "cod" | "transfer";
   paymentStatus: "unpaid" | "paid";
   // Hours ago each status was reached, in order; the last one is the current status.
   history: [status: OrderStatus, hoursAgo: number][];
@@ -106,7 +107,7 @@ const SAMPLE_ORDERS: {
   {
     code: "WS-DEMO-02",
     items: [["MGT-DEMO-02", 1], ["MGT-DEMO-09", 1]],
-    paymentMethod: "payos",
+    paymentMethod: "transfer",
     paymentStatus: "paid",
     history: [["pending", 26], ["confirmed", 20]],
   },
@@ -120,7 +121,7 @@ const SAMPLE_ORDERS: {
   {
     code: "WS-DEMO-04",
     items: [["MGT-DEMO-04", 1]],
-    paymentMethod: "payos",
+    paymentMethod: "transfer",
     paymentStatus: "paid",
     history: [["pending", 144], ["confirmed", 140], ["shipping", 96], ["completed", 48]],
   },
@@ -134,7 +135,8 @@ const SAMPLE_ORDERS: {
 ];
 
 async function seedSampleOrders() {
-  const shippingFee = DEFAULT_SETTINGS.shippingFee;
+  // The sample customer is in TP. Hồ Chí Minh.
+  const shippingFee = defaultShippingFee("TP. Hồ Chí Minh");
   let added = 0;
   for (const sample of SAMPLE_ORDERS) {
     if (await Order.exists({ code: sample.code })) continue;

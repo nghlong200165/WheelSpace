@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { RevealObserver } from "@/components/motion/RevealObserver";
 import { RouteProgress } from "@/components/motion/RouteProgress";
+import { AdminBar } from "@/components/shop/AdminBar";
 import { CartToast } from "@/components/shop/CartToast";
 import { MessengerButton } from "@/components/shop/MessengerButton";
 import { SiteFooter } from "@/components/shop/SiteFooter";
@@ -15,8 +16,14 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
       <Suspense>
         <RouteProgress />
       </Suspense>
+      {/* Admins only; reads the admin cookie, so it streams in. */}
+      <Suspense>
+        <AdminBar />
+      </Suspense>
       <SiteHeader />
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main data-shop-main className="flex flex-1 flex-col">
+        {children}
+      </main>
       <SiteFooter settings={settings} />
       <MessengerButton url={settings.messengerUrl} />
       <CartToast />

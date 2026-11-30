@@ -1,6 +1,5 @@
 import "server-only";
 import { Schema, deleteModel, model, models, type InferSchemaType, type Model } from "mongoose";
-import { DEFAULT_SETTINGS } from "@/lib/schemas/settings";
 
 // Single document holding store-wide settings editable from the admin.
 export const SETTINGS_KEY = "store";
@@ -8,13 +7,23 @@ export const SETTINGS_KEY = "store";
 const settingsSchema = new Schema(
   {
     key: { type: String, required: true, unique: true, default: SETTINGS_KEY },
-    shippingFee: { type: Number, required: true, min: 0, default: DEFAULT_SETTINGS.shippingFee },
+    // Fee per province, only for provinces the owner has set (others use the starting fee from
+    // src/lib/shipping.ts). A list, not a map: "TP. Hồ Chí Minh" contains a dot, which MongoDB
+    // doesn't allow in field names. The old flat "shippingFee" field is no longer read.
+    shippingFees: {
+      type: [{ province: { type: String, required: true }, fee: { type: Number, required: true, min: 0 }, _id: false }],
+      default: [],
+    },
     freeShippingThreshold: { type: Number, min: 0, default: null },
     messengerUrl: { type: String, default: "" },
     contactPhone: { type: String, default: "" },
     contactEmail: { type: String, default: "" },
     codEnabled: { type: Boolean, default: true },
-    payosEnabled: { type: Boolean, default: true },
+    transferEnabled: { type: Boolean, default: false },
+    bankName: { type: String, default: "" },
+    bankAccountNumber: { type: String, default: "" },
+    bankAccountName: { type: String, default: "" },
+    bankQrImage: { type: String, default: "" },
   },
   { timestamps: true },
 );

@@ -156,10 +156,11 @@ a:hover {
   opacity: 0;
   transition: opacity 0.4s 0.1s;
 }
-main {
+/* Storefront content only (the admin has its own <main>). */
+[data-shop-main] {
   transition: opacity 0.3s;
 }
-html[data-navigating] main {
+html[data-navigating] [data-shop-main] {
   opacity: 0.6;
 }
 

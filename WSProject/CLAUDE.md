@@ -181,6 +181,15 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
 
+- **2026-11-30:** Phí ship **theo từng tỉnh** (34 tỉnh, kể cả TP.HCM), chủ shop tự đặt: Cài đặt → Vận chuyển → chọn tỉnh trong dropdown thấy phí hiện tại → "Sửa" → "Xác nhận" mới lưu (`ShippingFeesEditor`, `setShippingFeeAction`, lưu riêng từng tỉnh, không qua nút Lưu cài đặt). Lưu dạng mảng `shippingFees: [{province, fee}]` vì "TP. Hồ Chí Minh" có dấu chấm (không dùng được làm khóa Map). Tỉnh chưa đặt dùng phí khởi đầu: TP.HCM 30.000₫, còn lại 100.000₫ (`src/lib/shipping.ts`). Ngưỡng miễn phí ship áp dụng mọi tỉnh. Giỏ hiện khoảng phí (min – max) và "Tổng cộng từ …"; checkout tính theo tỉnh đang chọn; server tính lại. Sửa thêm: đặt hàng bị từ chối mà giỏ không còn món nào thì vẫn hiện lý do. E2E: shipfees 16/16, checkout 35/35, cart 24/24, orders 33/33.
+  - **Bài học:** sửa file bằng `node -e` trong bash làm **mất dấu \** trong regex (`/\D/g` thành `/D/g`). Code có regex thì sửa bằng công cụ Edit.
+- **2026-11-30:** Checkout `/checkout` → `/checkout/success/[code]`:
+  - Không bắt buộc đăng nhập; đã đăng nhập thì điền sẵn địa chỉ và đơn gắn `user` (hiện ở `/account`). Tỉnh/thành chọn từ 34 tỉnh sau sáp nhập (`src/lib/provinces.ts`, cả form địa chỉ ở /account); địa chỉ cũ tự do vẫn đọc được (`SavedAddress`, `OrderDTO.customer.province: string`).
+  - `placeOrder` (`services/checkout.ts`): tính lại giá + ship ở server, trừ kho tất cả hoặc không gì (`services/stock.ts`, dùng chung với hủy đơn), mã `WS<yymmdd>-XXXX` (bỏ 0/O/1/I), `stockDeducted: true`, ghi `statusHistory` + `activity` đầu. Rate limit 10 đơn / 10 phút / IP chỉ ở production.
+  - **Thanh toán:** `payos` đổi thành `transfer` (Chuyển khoản), **không dùng payOS**: admin tải **ảnh QR cố định** + ngân hàng/STK/chủ TK ở Cài đặt (`bankQrImage`, thư mục upload `settings`); chưa có QR thì không bật được chuyển khoản. Đơn chuyển khoản `paymentStatus: pending`, trang thành công + tra cứu hiện QR với nội dung = mã đơn bỏ dấu `-`; admin tìm theo nội dung đó được; nhân viên bấm "Đánh dấu đã thu tiền" (bỏ đánh dấu thì về `pending`). Không tự hủy đơn chưa trả.
+  - Trang thành công chỉ mở được trên trình duyệt đã đặt (cookie ký `ws_recent_orders`, `server/auth/order-access.ts`); người khác về `/order-lookup`. Giỏ tự xóa. `/checkout` bị chặn trong robots.
+  - E2E: checkout 33/33, checkout khi đăng nhập 8/8, cart 24/24, lookup 23/23, orders 33/33, roles 28/28, detail 34/34, customer 31/31 (cần `GOOGLE_CLIENT_ID` giả khi chạy dev).
+
 - **2026-11-30:** Quản lý đơn hàng admin (`/admin/orders`, `/admin/orders/[code]`). Owner và staff **cùng toàn quyền** với đơn (chủ dự án chọn).
   - Danh sách: tab theo trạng thái kèm số đếm, chấm đỏ cho đơn chờ xác nhận, tìm theo mã / tên / SĐT (`+84` cũng được).
   - Chi tiết: thông tin giao hàng đầy đủ (không che) + nút sao chép, gọi `tel:`. Chuyển **từng bước** (`ORDER_FLOW`), "Hoàn tác" lùi 1 bước, hủy bắt buộc lý do, đánh dấu đã thu tiền, ghi chú nội bộ, lịch sử.

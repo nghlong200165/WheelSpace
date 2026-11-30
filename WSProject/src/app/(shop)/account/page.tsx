@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AddressForm } from "@/components/shop/AddressForm";
 import { PasswordForm } from "@/components/shop/PasswordForm";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { WishlistButton } from "@/components/shop/WishlistButton";
+import { OrderStatusBadge } from "@/components/ui/OrderStatusBadge";
 import { buttonSecondary } from "@/components/ui/fields";
 import { logoutCustomerAction } from "@/server/actions/account";
 import { requireCustomer } from "@/server/auth/customer-session";
+import { listOrdersForUser } from "@/server/services/orders";
 import { listVisibleProductsByIds } from "@/server/services/products";
+import { formatOrderTime, formatVnd } from "@/lib/format";
+import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/schemas/order";
 
 export const metadata: Metadata = { title: "Tài khoản", robots: { index: false } };
 
@@ -29,7 +34,10 @@ export default function AccountPage() {
 
 async function AccountContent() {
   const user = await requireCustomer("/account");
-  const wishlist = await listVisibleProductsByIds([...user.wishlist].reverse());
+  const [wishlist, orders] = await Promise.all([
+    listVisibleProductsByIds([...user.wishlist].reverse()),
+    listOrdersForUser(user.id),
+  ]);
 
   return (
     <>
@@ -81,7 +89,31 @@ async function AccountContent() {
             <h2 className="text-xs font-medium tracking-eyebrow">ĐƠN HÀNG</h2>
             <p className="text-sm text-muted">Các đơn bạn đặt khi đã đăng nhập sẽ hiện ở đây.</p>
           </div>
-          <p className="bg-surface px-7 py-10 text-sm text-muted">Bạn chưa có đơn hàng nào.</p>
+          {orders.length === 0 ? (
+            <p className="bg-surface px-7 py-10 text-sm text-muted">Bạn chưa có đơn hàng nào.</p>
+          ) : (
+            <ul className="flex flex-col bg-surface">
+              {orders.map((o) => (
+                <li key={o.code} className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-6 py-4 last:border-0">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-sm font-medium tabular-nums">{o.code}</span>
+                    <span className="text-xs text-muted tabular-nums">
+                      {formatOrderTime(o.createdAt, true)} · {o.itemCount} sản phẩm · {formatVnd(o.total)}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {PAYMENT_METHOD_LABELS[o.paymentMethod]} · {PAYMENT_STATUS_LABELS[o.paymentStatus]}
+                    </span>
+                  </div>
+                  <OrderStatusBadge status={o.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {orders.length > 0 && (
+            <Link href="/order-lookup" className="self-start text-[13px] underline">
+              Xem tiến trình giao hàng
+            </Link>
+          )}
         </div>
       </section>
 

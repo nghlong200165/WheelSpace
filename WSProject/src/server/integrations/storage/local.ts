@@ -10,7 +10,7 @@ import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, type StorageProvider } from "./ty
 
 const UPLOAD_ROOT = path.join(process.cwd(), "uploads");
 const PUBLIC_PREFIX = "/uploads";
-const FOLDERS = new Set(["products"]);
+const FOLDERS = new Set(["products", "settings"]);
 // Only names we generated ourselves: <uuid>.<ext>
 const STORED_NAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
 const CONTENT_TYPES: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };

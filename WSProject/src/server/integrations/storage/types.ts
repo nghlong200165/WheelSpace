@@ -3,8 +3,8 @@ import "server-only";
 // Contract every image storage provider implements (local disk today, Cloudinary later).
 export interface StorageProvider {
   readonly name: string;
-  // Validates and stores an uploaded image; returns the URL to save on the product.
-  saveImage(file: File, folder: "products"): Promise<string>;
+  // Validates and stores an uploaded image; returns the URL to save (product photos, the bank QR).
+  saveImage(file: File, folder: "products" | "settings"): Promise<string>;
   // Best effort: unknown or already-deleted URLs are ignored.
   deleteImages(urls: string[]): Promise<void>;
 }

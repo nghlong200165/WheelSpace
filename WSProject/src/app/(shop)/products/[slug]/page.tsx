@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { RoadLoader } from "@/components/motion/MiniCar";
+import { AdminEditProductLink } from "@/components/shop/AdminBar";
 import { AddToCart } from "@/components/shop/AddToCart";
 import { ProductCard, RarityBadge } from "@/components/shop/ProductCard";
 import { ProductGallery } from "@/components/shop/ProductGallery";
@@ -78,6 +79,11 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
           {product.name}
         </span>
       </nav>
+      <Suspense>
+        <div className="flex pt-4 empty:hidden">
+          <AdminEditProductLink productId={product.id} />
+        </div>
+      </Suspense>
 
       <section className="flex flex-col gap-10 pt-8 lg:flex-row lg:items-start lg:gap-16">
         <div className="min-w-0 lg:flex-[1.15]">

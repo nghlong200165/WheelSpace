@@ -18,6 +18,8 @@ const orderItemSchema = new Schema(
 const orderSchema = new Schema(
   {
     code: { type: String, required: true, unique: true },
+    // Set when a signed-in customer places the order (their /account lists it). Guests: null.
+    user: { type: Schema.Types.ObjectId, ref: "User", default: null },
     customer: {
       name: { type: String, required: true },
       phone: { type: String, required: true },
@@ -60,6 +62,7 @@ const orderSchema = new Schema(
 );
 
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ user: 1, createdAt: -1 }, { partialFilterExpression: { user: { $type: "objectId" } } });
 orderSchema.index({ payosOrderCode: 1 }, { sparse: true });
 orderSchema.index({ paymentStatus: 1, paymentExpiresAt: 1 });
 

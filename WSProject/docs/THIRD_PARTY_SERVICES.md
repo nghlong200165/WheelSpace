@@ -12,7 +12,7 @@
 | Google OAuth | Đăng nhập bằng Google | ✅ Code xong, chờ tạo client | Free |
 | Lưu ảnh trên máy (`local`) | Ảnh sản phẩm khi dev | ✅ Đang dùng | Free (không chạy được trên Vercel) |
 | Email "console" / SMS "console" | Giả lập gửi email/SMS (in ra log) | ✅ Sẵn sàng | Free |
-| payOS | Thanh toán VietQR | ⏳ Làm ở phần 4 (đang dùng `mock`) | Xem mục 3.4 |
+| payOS | Thanh toán VietQR, tự xác nhận tiền về | ⏸ Chưa dùng: hiện chuyển khoản bằng ảnh QR cố định, nhân viên duyệt tay (2026-11-30) | Xem mục 3.4 |
 | MongoDB Atlas | Database khi chạy thật | ⏳ Khi deploy | Free M0 → trả phí khi lớn |
 | Vercel | Hosting | ⏳ Khi deploy | **Lưu ý: gói free không cho dùng thương mại** |
 | Cloudinary | Lưu + tối ưu ảnh khi chạy thật | ⏳ Khi deploy (bắt buộc nếu dùng Vercel) | Free có giới hạn |
@@ -57,6 +57,8 @@ Ký hiệu: ✅ đang dùng · ⏳ sẽ cần khi deploy/phần tiếp theo · �
 - **Thay thế:** Vercel Blob, Cloudflare R2 (free 10GB, rẻ băng thông), AWS S3.
 
 ### 3.4 payOS (thanh toán VietQR)
+
+- **Hiện tại (2026-11-30):** chủ dự án chọn chuyển khoản thủ công: admin tải ảnh QR ngân hàng lên Cài đặt, khách chuyển với nội dung = mã đơn, nhân viên bấm "Đánh dấu đã thu tiền". Không tốn phí. payOS chỉ cần khi muốn **tự động** xác nhận tiền về; khi đó gắn vào phương thức `transfer` sẵn có.
 - Dùng ở phần 4 (checkout). Hiện tại `PAYMENT_PROVIDER=mock` giả lập.
 - **Chi phí: cần kiểm tra biểu phí payOS hiện hành** (phí giao dịch, yêu cầu tài khoản doanh nghiệp/hộ kinh doanh).
 - **Code sẽ thêm:** `integrations/payment/payos.ts` + `mock.ts` theo chuẩn `payment/types.ts` (đã có sẵn).

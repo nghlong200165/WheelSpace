@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { logoutAction } from "@/server/actions/auth";
@@ -21,9 +20,10 @@ export function AdminNav() {
         <SessionNav />
       </Suspense>
       <span className="mx-3 my-5 h-px bg-line" />
-      <Link href="/" className="px-3 py-3 text-[13px] text-muted">
+      {/* New tab: the admin tab stays open; the shop also shows an admin bar with a way back. */}
+      <a href="/" target="_blank" rel="noopener" className="px-3 py-3 text-[13px] text-muted">
         Xem cửa hàng ↗
-      </Link>
+      </a>
       <form action={logoutAction}>
         <button type="submit" className="w-full cursor-pointer px-3 py-3 text-left text-[13px] text-muted hover:text-accent">
           Đăng xuất

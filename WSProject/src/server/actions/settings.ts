@@ -1,33 +1,49 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "../auth/session";
 import { CACHE_TAGS } from "../cache-tags";
-import { updateSettings } from "../services/settings";
+import { setShippingFee, updateSettings } from "../services/settings";
 import { checkbox, digits, failedForm, invalidForm, text } from "./form-helpers";
-import { settingsInputSchema } from "@/lib/schemas/settings";
+import { settingsInputSchema, shippingFeeInputSchema } from "@/lib/schemas/settings";
 import type { FormState } from "@/lib/form-state";
 
 export async function saveSettingsAction(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin({ role: "owner" });
 
   const parsed = settingsInputSchema.safeParse({
-    shippingFee: digits(formData, "shippingFee"),
     freeShippingThreshold: digits(formData, "freeShippingThreshold") ?? null,
     messengerUrl: text(formData, "messengerUrl").trim(),
     contactPhone: text(formData, "contactPhone"),
     contactEmail: text(formData, "contactEmail").trim(),
     codEnabled: checkbox(formData, "codEnabled"),
-    payosEnabled: checkbox(formData, "payosEnabled"),
+    transferEnabled: checkbox(formData, "transferEnabled"),
+    bankName: text(formData, "bankName"),
+    bankAccountNumber: text(formData, "bankAccountNumber"),
+    bankAccountName: text(formData, "bankAccountName"),
   });
   if (!parsed.success) return invalidForm(parsed.error);
 
   try {
-    await updateSettings(parsed.data);
+    const file = formData.get("bankQr");
+    const qr = file instanceof File && file.size > 0 ? file : checkbox(formData, "removeBankQr") ? "remove" : undefined;
+    await updateSettings(parsed.data, qr);
   } catch (err) {
     return failedForm(err);
   }
 
   updateTag(CACHE_TAGS.settings);
+  revalidatePath("/admin/settings");
   return { ok: true, message: "Đã lưu cài đặt." };
+}
+
+// Saves the shipping fee of one province (the confirm button of the per-province editor).
+export async function setShippingFeeAction(province: string, fee: string): Promise<FormState> {
+  await requireAdmin({ role: "owner" });
+  const parsed = shippingFeeInputSchema.safeParse({ province, fee: fee.replace(/\D/g, "") || undefined });
+  if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? "Phí ship không hợp lệ" };
+  await setShippingFee(parsed.data.province, parsed.data.fee);
+  updateTag(CACHE_TAGS.settings);
+  revalidatePath("/admin/settings");
+  return { ok: true, message: "Đã lưu phí ship." };
 }

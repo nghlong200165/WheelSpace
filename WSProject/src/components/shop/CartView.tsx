@@ -7,13 +7,14 @@ import { RoadLoader } from "@/components/motion/MiniCar";
 import { getCartProductsAction } from "@/server/actions/cart";
 import { setCartQuantity, useCart, type CartLine } from "@/lib/cart";
 import { formatVnd } from "@/lib/format";
+import type { ShippingFees } from "@/lib/shipping";
 import { productHref } from "@/lib/slug";
 import type { CartProductDTO } from "@/lib/schemas/product";
-import { ChatIcon } from "./icons";
+import { ArrowRightIcon, ChatIcon } from "./icons";
 import { QuantityInput } from "./QuantityInput";
 
 type Props = {
-  shippingFee: number;
+  shippingFees: ShippingFees;
   freeShippingThreshold: number | null;
   messengerUrl: string;
   contactPhone: string;
@@ -26,7 +27,7 @@ const noopSubscribe = () => () => {};
 
 // The cart only stores ids and quantities, so prices and stock are fetched fresh on every visit.
 // Lines that can't be bought (sold out, hidden, deleted) stay visible but are left out of the total.
-export function CartView({ shippingFee, freeShippingThreshold, messengerUrl, contactPhone }: Props) {
+export function CartView({ shippingFees, freeShippingThreshold, messengerUrl, contactPhone }: Props) {
   const lines = useCart();
   // The server render can't see localStorage; show the skeleton until the browser takes over.
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -82,8 +83,12 @@ export function CartView({ shippingFee, freeShippingThreshold, messengerUrl, con
   });
   const subtotal = buyable.reduce((sum, { line, product }) => sum + product.price * line.quantity, 0);
   const itemCount = buyable.reduce((sum, { line }) => sum + line.quantity, 0);
+  // The address isn't known yet: show the range of fees; checkout computes the exact one.
   const freeShipping = freeShippingThreshold !== null && subtotal >= freeShippingThreshold;
-  const shipping = subtotal === 0 || freeShipping ? 0 : shippingFee;
+  const fees = Object.values(shippingFees);
+  const minFee = Math.min(...fees);
+  const maxFee = Math.max(...fees);
+  const cheapestShipping = freeShipping ? 0 : minFee;
 
   return (
     <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
@@ -121,42 +126,51 @@ export function CartView({ shippingFee, freeShippingThreshold, messengerUrl, con
             <dt className="text-muted">Tạm tính ({itemCount} sản phẩm)</dt>
             <dd>{formatVnd(subtotal)}</dd>
           </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted">Phí vận chuyển</dt>
-            <dd>{subtotal === 0 ? "—" : shipping === 0 ? "Miễn phí" : formatVnd(shipping)}</dd>
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">Phí vận chuyển</dt>
+              <dd>{subtotal === 0 ? "—" : freeShipping ? "Miễn phí" : "Theo địa chỉ"}</dd>
+            </div>
+            {subtotal > 0 && !freeShipping && (
+              <dd className="text-xs text-muted">
+                {minFee === maxFee ? formatVnd(minFee) : `${formatVnd(minFee)} – ${formatVnd(maxFee)}`}, tính theo tỉnh / thành khi đặt hàng
+              </dd>
+            )}
           </div>
           <div className="flex justify-between gap-4 border-t border-line pt-4 text-base">
             <dt>Tổng cộng</dt>
-            <dd className="text-xl">{formatVnd(subtotal + shipping)}</dd>
+            <dd className="text-xl">
+              {cheapestShipping > 0 && <span className="mr-1.5 text-sm text-muted">từ</span>}
+              {formatVnd(subtotal + cheapestShipping)}
+            </dd>
           </div>
         </dl>
-        <button
-          type="button"
-          disabled
-          className="min-h-13 cursor-default bg-[#8a8780] px-6 text-[13px] tracking-[0.12em] text-white"
-        >
-          ĐẶT HÀNG · SẮP RA MẮT
-        </button>
-        <p className="text-[13px] leading-relaxed text-muted">
-          Đặt hàng trực tuyến sắp ra mắt.{" "}
-          {messengerUrl ? (
-            <>
-              Trong lúc chờ, bạn có thể{" "}
+        {subtotal > 0 ? (
+          <Link
+            href="/checkout"
+            className="btn-sweep inline-flex min-h-13 items-center justify-center gap-2.5 bg-ink px-6 text-[13px] tracking-[0.12em] text-white"
+          >
+            ĐẶT HÀNG <ArrowRightIcon size={16} />
+          </Link>
+        ) : (
+          <span className="inline-flex min-h-13 items-center justify-center bg-[#8a8780] px-6 text-[13px] tracking-[0.12em] text-white">
+            ĐẶT HÀNG
+          </span>
+        )}
+        {(messengerUrl || contactPhone) && (
+          <p className="text-[13px] leading-relaxed text-muted">
+            Cần tư vấn trước khi đặt?{" "}
+            {messengerUrl ? (
               <a href={messengerUrl} target="_blank" rel="noopener noreferrer" className="text-ink underline">
-                nhắn tin qua Messenger
-              </a>{" "}
-              để chốt đơn.
-            </>
-          ) : contactPhone ? (
-            <>
-              Trong lúc chờ, bạn có thể gọi{" "}
+                Nhắn tin Messenger
+              </a>
+            ) : (
               <a href={`tel:${contactPhone.replace(/\s/g, "")}`} className="text-ink underline">
-                {contactPhone}
-              </a>{" "}
-              để chốt đơn.
-            </>
-          ) : null}
-        </p>
+                Gọi {contactPhone}
+              </a>
+            )}
+          </p>
+        )}
       </aside>
     </div>
   );

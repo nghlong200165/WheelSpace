@@ -1,9 +1,9 @@
 import "server-only";
-import type { Types } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import { connectDb } from "../db";
 import { Order, type OrderDoc } from "../models/Order";
-import { Product } from "../models/Product";
 import { ServiceError } from "./errors";
+import { returnStock, takeStock } from "./stock";
 import {
   ORDER_FLOW,
   ORDER_STATUS_LABELS,
@@ -29,9 +29,28 @@ function maskPhone(phone: string): string {
 export async function lookupOrder(code: string, phone: string): Promise<OrderLookupDTO | null> {
   await connectDb();
   const doc = await Order.findOne({ code }).lean<LeanOrder>();
-  const customer = doc?.customer;
-  if (!doc || !customer || normalizePhone(customer.phone) !== normalizePhone(phone)) return null;
+  if (!doc?.customer || normalizePhone(doc.customer.phone) !== normalizePhone(phone)) return null;
+  return toLookupDTO(doc);
+}
 
+// The same masked view, for callers that already proved access (the checkout success page,
+// which only shows orders this browser just placed).
+export async function getOrderSummary(code: string): Promise<OrderLookupDTO | null> {
+  await connectDb();
+  const doc = await Order.findOne({ code }).lean<LeanOrder>();
+  return doc?.customer ? toLookupDTO(doc) : null;
+}
+
+// A signed-in customer's own orders, newest first (/account).
+export async function listOrdersForUser(userId: string): Promise<AdminOrderRow[]> {
+  if (!isValidObjectId(userId)) return [];
+  await connectDb();
+  const docs = await Order.find({ user: userId }).sort({ createdAt: -1 }).limit(50).lean<LeanOrder[]>();
+  return docs.map(toRow);
+}
+
+function toLookupDTO(doc: LeanOrder): OrderLookupDTO {
+  const customer = doc.customer!;
   return {
     code: doc.code,
     status: doc.status as OrderStatus,
@@ -65,7 +84,16 @@ export async function listOrdersForAdmin(filter: { status?: OrderStatus; q?: str
   const search: Record<string, unknown> = {};
   if (filter.q) {
     const rx = new RegExp(escapeRegex(filter.q), "i");
-    search.$or = [{ code: rx }, { "customer.name": rx }, { "customer.phone": rx }, { "customer.phone": normalizePhone(filter.q) }];
+    // "WS261130K7QM" (as written in a bank transfer note) also finds "WS261130-K7QM".
+    const compact = filter.q.replace(/[^a-z0-9]/gi, "");
+    const codeRx = new RegExp(compact.split("").map(escapeRegex).join("-?"), "i");
+    search.$or = [
+      { code: rx },
+      ...(compact ? [{ code: codeRx }] : []),
+      { "customer.name": rx },
+      { "customer.phone": rx },
+      { "customer.phone": normalizePhone(filter.q) },
+    ];
   }
   const [docs, grouped] = await Promise.all([
     Order.find(filter.status ? { ...search, status: filter.status } : search)
@@ -81,17 +109,21 @@ export async function listOrdersForAdmin(filter: { status?: OrderStatus; q?: str
   }
   return {
     counts,
-    orders: docs.map((d) => ({
-      code: d.code,
-      customerName: d.customer?.name ?? "",
-      customerPhone: d.customer?.phone ?? "",
-      itemCount: d.items.reduce((sum, i) => sum + i.quantity, 0),
-      total: d.total,
-      paymentMethod: d.paymentMethod as PaymentMethod,
-      paymentStatus: d.paymentStatus as PaymentStatus,
-      status: d.status as OrderStatus,
-      createdAt: d.createdAt.toISOString(),
-    })),
+    orders: docs.map(toRow),
+  };
+}
+
+function toRow(d: LeanOrder): AdminOrderRow {
+  return {
+    code: d.code,
+    customerName: d.customer?.name ?? "",
+    customerPhone: d.customer?.phone ?? "",
+    itemCount: d.items.reduce((sum, i) => sum + i.quantity, 0),
+    total: d.total,
+    paymentMethod: d.paymentMethod as PaymentMethod,
+    paymentStatus: d.paymentStatus as PaymentStatus,
+    status: d.status as OrderStatus,
+    createdAt: d.createdAt.toISOString(),
   };
 }
 
@@ -161,26 +193,6 @@ export async function advanceOrder(code: string, from: OrderStatus, by: string):
   return to;
 }
 
-type StockItem = { product: Types.ObjectId; quantity: number; code: string };
-
-// Puts the items back in stock (cancel) or takes them out again (undoing a cancel). Taking out is
-// all-or-nothing: if one item no longer has enough stock, the ones already taken are returned.
-async function moveStock(items: StockItem[], direction: 1 | -1): Promise<void> {
-  if (direction === 1) {
-    await Promise.all(items.map((i) => Product.updateOne({ _id: i.product }, { $inc: { stock: i.quantity } })));
-    return;
-  }
-  const taken: StockItem[] = [];
-  for (const item of items) {
-    const res = await Product.updateOne({ _id: item.product, stock: { $gte: item.quantity } }, { $inc: { stock: -item.quantity } });
-    if (res.modifiedCount === 0) {
-      await moveStock(taken, 1);
-      throw new ServiceError(`Không đủ hàng để khôi phục đơn: ${item.code} không còn đủ tồn kho.`);
-    }
-    taken.push(item);
-  }
-}
-
 export async function cancelOrder(code: string, from: OrderStatus, reason: string, by: string): Promise<{ restocked: boolean }> {
   if (from === "completed" || from === "cancelled") throw new ServiceError("Đơn đã hoàn tất hoặc đã hủy, không thể hủy.");
   await connectDb();
@@ -195,7 +207,7 @@ export async function cancelOrder(code: string, from: OrderStatus, reason: strin
       activity: log(by, `Hủy đơn ở bước "${label[from]}". Lý do: ${reason}${restock ? ". Đã hoàn kho." : ""}`, at),
     },
   });
-  if (restock) await moveStock(doc.items, 1);
+  if (restock) await returnStock(doc.items);
   return { restocked: restock };
 }
 
@@ -209,7 +221,10 @@ export async function undoOrderStatus(code: string, from: OrderStatus, by: strin
 
   // Undoing a cancel takes the items out of stock again first, so a shortage changes nothing.
   const restock = from === "cancelled" && (doc.stockDeducted ?? false);
-  if (restock) await moveStock(doc.items, -1);
+  if (restock) {
+    const taken = await takeStock(doc.items);
+    if (!taken.ok) throw new ServiceError(`Không đủ hàng để khôi phục đơn: ${taken.shortOf} không còn đủ tồn kho.`);
+  }
   try {
     await updateFromStatus(code, from, {
       $set: { status: previous, ...(from === "cancelled" ? { cancelReason: "" } : {}) },
@@ -217,7 +232,7 @@ export async function undoOrderStatus(code: string, from: OrderStatus, by: strin
       $push: { activity: log(by, `Hoàn tác: ${label[from]} → ${label[previous]}`) },
     });
   } catch (err) {
-    if (restock) await moveStock(doc.items, 1);
+    if (restock) await returnStock(doc.items);
     throw err;
   }
   return previous;
@@ -225,10 +240,14 @@ export async function undoOrderStatus(code: string, from: OrderStatus, by: strin
 
 export async function setOrderPaid(code: string, paid: boolean, by: string): Promise<void> {
   await connectDb();
+  const doc = await Order.findOne({ code }).select("paymentMethod").lean<LeanOrder>();
+  if (!doc) throw new ServiceError("Không tìm thấy đơn hàng");
+  // Unmarking puts a transfer back to "waiting for the transfer", a COD order to "not paid yet".
+  const unpaid: PaymentStatus = doc.paymentMethod === "transfer" ? "pending" : "unpaid";
   const res = await Order.updateOne(
     { code, paymentStatus: paid ? { $ne: "paid" } : "paid" },
     {
-      $set: { paymentStatus: paid ? "paid" : "unpaid" },
+      $set: { paymentStatus: paid ? "paid" : unpaid },
       $push: { activity: log(by, paid ? "Đánh dấu đã thu tiền" : "Bỏ đánh dấu đã thu tiền") },
     },
   );

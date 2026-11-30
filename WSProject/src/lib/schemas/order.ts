@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { PROVINCES } from "@/lib/provinces";
 
-export const PAYMENT_METHODS = ["cod", "payos"] as const;
+// transfer: bank transfer to the shop account shown as a QR code; staff confirm it by hand.
+export const PAYMENT_METHODS = ["cod", "transfer"] as const;
 export const PAYMENT_STATUSES = ["unpaid", "pending", "paid", "expired"] as const;
 export const ORDER_STATUSES = ["pending", "confirmed", "shipping", "completed", "cancelled"] as const;
 
@@ -10,7 +12,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cod: "COD",
-  payos: "Chuyển khoản (payOS)",
+  transfer: "Chuyển khoản",
 };
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
@@ -40,7 +42,7 @@ export const checkoutInputSchema = z.object({
     name: z.string().trim().min(1, "Nhập họ tên").max(120),
     phone: phoneSchema,
     email: z.union([z.email("Email không hợp lệ"), z.literal("")]).default(""),
-    province: z.string().trim().min(1, "Nhập tỉnh / thành phố").max(120),
+    province: z.enum(PROVINCES, { error: "Chọn tỉnh / thành phố" }),
     ward: z.string().trim().min(1, "Nhập phường / xã").max(120),
     address: z.string().trim().min(1, "Nhập địa chỉ").max(300),
     note: z.string().trim().max(500).default(""),
@@ -124,7 +126,8 @@ export type OrderItemDTO = {
 export type OrderDTO = {
   id: string;
   code: string;
-  customer: CheckoutInput["customer"];
+  // Stored orders may hold any province text (older orders, samples), not just the checkout list.
+  customer: Omit<CheckoutInput["customer"], "province"> & { province: string };
   items: OrderItemDTO[];
   subtotal: number;
   shippingFee: number;

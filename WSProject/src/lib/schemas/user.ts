@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PROVINCES } from "@/lib/provinces";
 import { phoneSchema } from "./order";
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -55,12 +56,14 @@ export const passwordChangeSchema = z
 export const addressInputSchema = z.object({
   name: z.string().trim().min(1, "Nhập họ tên").max(120),
   phone: phoneSchema,
-  province: z.string().trim().min(1, "Nhập tỉnh / thành phố").max(120),
+  province: z.enum(PROVINCES, { error: "Chọn tỉnh / thành phố" }),
   ward: z.string().trim().min(1, "Nhập phường / xã").max(120),
   address: z.string().trim().min(1, "Nhập địa chỉ").max(300),
 });
 
 export type AddressInput = z.infer<typeof addressInputSchema>;
+// A saved address as read back: older ones may hold free-text provinces from before the list.
+export type SavedAddress = Omit<AddressInput, "province"> & { province: string };
 
 export type UserDTO = {
   id: string;
@@ -71,7 +74,7 @@ export type UserDTO = {
   hasPassword: boolean;
   hasGoogle: boolean;
   sessionVersion: number;
-  address: AddressInput | null;
+  address: SavedAddress | null;
   wishlist: string[];
   createdAt: string;
 };

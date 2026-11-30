@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Khách hàng" };
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
 export default async function AdminCustomersPage({ searchParams }: PageProps<"/admin/customers">) {
-  await requireAdmin();
+  await requireAdmin({ role: "owner" });
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const customers = await listCustomersForAdmin(q);

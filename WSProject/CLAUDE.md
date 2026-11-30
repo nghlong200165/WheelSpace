@@ -151,7 +151,7 @@ npm run db:down        # Tắt MongoDB
 | Biến | Ý nghĩa |
 |---|---|
 | `MONGODB_URI` | Chuỗi kết nối MongoDB |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tài khoản admin duy nhất |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Chỉ dùng cho `npm run db:seed` để tạo **chủ shop đầu tiên** (khi DB chưa có owner). Sau đó tài khoản quản trị nằm trong collection `adminusers`, quản lý ở `/admin/staff` |
 | `SESSION_SECRET` | Khóa ký cookie phiên admin, khách và cookie OAuth state (≥ 32 ký tự) |
 | `APP_URL` | URL gốc của web, dùng tạo redirect URI cho Google (`<APP_URL>/auth/google/callback`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client của Google. Để trống thì nút đăng nhập Google bị tắt |
@@ -180,6 +180,20 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 ## 8. Nhật ký phiên
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
+
+- **2026-11-30:** Quản lý đơn hàng admin (`/admin/orders`, `/admin/orders/[code]`). Owner và staff **cùng toàn quyền** với đơn (chủ dự án chọn).
+  - Danh sách: tab theo trạng thái kèm số đếm, chấm đỏ cho đơn chờ xác nhận, tìm theo mã / tên / SĐT (`+84` cũng được).
+  - Chi tiết: thông tin giao hàng đầy đủ (không che) + nút sao chép, gọi `tel:`. Chuyển **từng bước** (`ORDER_FLOW`), "Hoàn tác" lùi 1 bước, hủy bắt buộc lý do, đánh dấu đã thu tiền, ghi chú nội bộ, lịch sử.
+  - Order có thêm `activity` (nhật ký admin, không xóa), `cancelReason`, `internalNote`, `stockDeducted`. `statusHistory` là mốc cho khách: hoàn tác thì `$pop` mốc cuối.
+  - Mọi thao tác lọc theo trạng thái đang hiển thị (`updateFromStatus`): 2 người bấm cùng lúc thì người sau nhận "Đơn vừa được người khác cập nhật". Hủy đơn có `stockDeducted` thì hoàn kho; hoàn tác hủy thì trừ kho lại (thiếu hàng thì không làm gì) và `updateTag(products)`. **Checkout sau này phải set `stockDeducted: true` và ghi `statusHistory` + `activity` đầu tiên.**
+  - E2E orders 33/33 (test tự xóa và seed lại đơn mẫu), lookup 23/23, roles 28/28. Dev còn cảnh báo "blocking route" ở menu admin (đọc cookie), không ảnh hưởng build.
+
+- **2026-11-27:** Phân quyền admin (owner / staff):
+  - Tài khoản quản trị chuyển vào DB (`AdminUser`, collection `adminusers`, tách hẳn khỏi `User` của khách). Owner đầu tiên do seed tạo từ `ADMIN_EMAIL`/`ADMIN_PASSWORD`; **trên Atlas phải chạy seed một lần** nếu không sẽ không đăng nhập admin được.
+  - Cookie admin giờ chứa `uid` + `sv`; `getCurrentAdmin()` (React `cache`) đọc DB mỗi request, nên khóa / đổi cấp / đổi mật khẩu có hiệu lực ngay. `requireAdmin({ role: "owner" })` cho Cài đặt, Khách hàng, Nhân viên (staff bị đưa về `/admin/products?denied=1`); `mustChangePassword` bắt đổi mật khẩu tạm ở `/admin/account` trước.
+  - Đăng nhập: khóa 15 phút sau 5 lần sai, thêm giới hạn 20 lần / 15 phút / IP, email lạ và sai mật khẩu cùng một câu. Không tự khóa / tự đổi cấp, không hạ hoặc khóa owner cuối cùng.
+  - Trang mới: `/admin/staff` (owner: tạo tài khoản với mật khẩu tạm, đổi cấp, khóa/mở, cấp mật khẩu tạm), `/admin/account` (đổi tên, đổi mật khẩu). Menu ẩn mục owner với staff.
+  - E2E roles 28/28, admin 25/26 (bài đếm cứng 10 sản phẩm, DB có 11).
 
 - **2026-11-27:** Sửa build Vercel lỗi từ commit `6b767cb`: `/sitemap.xml` là route tĩnh nên bị prerender lúc build, truy vấn Atlas từ máy build bị `buffering timed out` làm hỏng cả build. Thêm `await connection()` để sitemap tạo lúc request (vẫn cache 1h). **Quy tắc: route tĩnh hoàn toàn (○) không được đọc DB lúc build**; build thử bằng `scratchpad/buildcheck` rồi xem cột ○/◐/ƒ. Tra cứu đơn: tắt rate limit khi không phải production để chủ dự án test.
 

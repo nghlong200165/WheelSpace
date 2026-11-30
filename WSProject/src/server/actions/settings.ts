@@ -9,7 +9,7 @@ import { settingsInputSchema } from "@/lib/schemas/settings";
 import type { FormState } from "@/lib/form-state";
 
 export async function saveSettingsAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdmin({ role: "owner" });
 
   const parsed = settingsInputSchema.safeParse({
     shippingFee: digits(formData, "shippingFee"),

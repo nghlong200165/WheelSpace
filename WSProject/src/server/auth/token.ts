@@ -36,15 +36,19 @@ export function verifyToken<T extends object>(token: string, secret: string, now
   }
 }
 
-// Admin session
-type AdminPayload = { sub: "admin" };
+// Admin session. Same idea as the customer one: uid + the account's sessionVersion, so a
+// password/role change or deactivation invalidates older cookies.
+type AdminPayload = { kind: "admin"; uid: string; sv: number };
 
-export function createSessionToken(secret: string, now = Date.now()): string {
-  return signToken<AdminPayload>({ sub: "admin" }, SESSION_MAX_AGE_SECONDS, secret, now);
+export function createAdminToken(adminId: string, sessionVersion: number, secret: string, now = Date.now()): string {
+  return signToken<AdminPayload>({ kind: "admin", uid: adminId, sv: sessionVersion }, SESSION_MAX_AGE_SECONDS, secret, now);
 }
 
-export function verifySessionToken(token: string, secret: string, now = Date.now()): boolean {
-  return verifyToken<AdminPayload>(token, secret, now)?.sub === "admin";
+export function verifyAdminToken(token: string, secret: string, now = Date.now()): { uid: string; sv: number } | null {
+  const payload = verifyToken<AdminPayload>(token, secret, now);
+  return payload?.kind === "admin" && typeof payload.uid === "string" && typeof payload.sv === "number"
+    ? { uid: payload.uid, sv: payload.sv }
+    : null;
 }
 
 // Customer session. sv = the user's sessionVersion when the token was issued; bumping it

@@ -63,6 +63,34 @@ export const orderLookupSchema = z.object({
   phone: phoneSchema,
 });
 
+// The normal path of an order; "cancelled" can branch off any step before "completed".
+export const ORDER_FLOW = ["pending", "confirmed", "shipping", "completed"] as const satisfies readonly OrderStatus[];
+
+// Label of the button that moves an order from this status to the next one.
+export const ORDER_NEXT_ACTION: Partial<Record<OrderStatus, string>> = {
+  pending: "Xác nhận đơn",
+  confirmed: "Bắt đầu giao",
+  shipping: "Hoàn tất",
+};
+
+export const cancelOrderSchema = z.object({
+  reason: z.string().trim().min(1, "Nhập lý do hủy").max(300),
+});
+
+// Full order for the admin (no masking).
+export type AdminOrderDTO = OrderDTO & {
+  statusHistory: { status: OrderStatus; at: string }[];
+  activity: { at: string; by: string; text: string }[];
+  cancelReason: string;
+  internalNote: string;
+  stockDeducted: boolean;
+};
+
+export type AdminOrderRow = Pick<
+  OrderDTO,
+  "code" | "total" | "paymentMethod" | "paymentStatus" | "status" | "createdAt"
+> & { customerName: string; customerPhone: string; itemCount: number };
+
 // "+84901234567" and "0901234567" are the same number.
 export function normalizePhone(phone: string): string {
   return phone.trim().replace(/\s/g, "").replace(/^\+84/, "0");

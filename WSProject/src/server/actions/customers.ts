@@ -8,7 +8,7 @@ import type { FormState } from "@/lib/form-state";
 export type ResetPasswordState = FormState & { tempPassword?: string };
 
 export async function resetCustomerPasswordAction(_prev: ResetPasswordState, formData: FormData): Promise<ResetPasswordState> {
-  await requireAdmin();
+  await requireAdmin({ role: "owner" });
   try {
     const tempPassword = await adminResetPassword(text(formData, "id"));
     return { ok: true, tempPassword };

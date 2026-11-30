@@ -7,7 +7,7 @@ import { getSettings } from "@/server/services/settings";
 export const metadata: Metadata = { title: "Cài đặt" };
 
 export default async function AdminSettingsPage() {
-  await requireAdmin();
+  await requireAdmin({ role: "owner" });
   const settings = await getSettings();
   return <SettingsForm settings={settings} payosLive={env().PAYMENT_PROVIDER === "payos"} />;
 }

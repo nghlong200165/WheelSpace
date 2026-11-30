@@ -35,10 +35,22 @@ const orderSchema = new Schema(
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, required: true },
     status: { type: String, enum: ORDER_STATUSES, required: true, default: "pending" },
     // When each status was reached (the order lookup shows these dates). The admin appends on change.
+    // Customer-facing: "Hoàn tác" removes the last entry, so the lookup track only shows steps
+    // the order really reached.
     statusHistory: {
       type: [{ status: { type: String, enum: ORDER_STATUSES, required: true }, at: { type: Date, required: true }, _id: false }],
       default: [],
     },
+    // Admin-only log of every change (never edited): who did what and when.
+    activity: {
+      type: [{ at: { type: Date, required: true }, by: { type: String, required: true }, text: { type: String, required: true }, _id: false }],
+      default: [],
+    },
+    cancelReason: { type: String, default: "" },
+    // Staff notes, never shown to the customer.
+    internalNote: { type: String, default: "" },
+    // Checkout sets this when it takes the items out of stock; cancelling puts them back only then.
+    stockDeducted: { type: Boolean, default: false },
     // payOS requires a numeric order code; kept separate from our human-readable code.
     payosOrderCode: { type: Number, default: null },
     // Unpaid payOS orders are cancelled and their stock restored after this time.

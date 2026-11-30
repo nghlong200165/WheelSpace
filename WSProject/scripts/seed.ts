@@ -1,4 +1,4 @@
-// Seeds the database with default settings, sample products and sample orders.
+// Seeds the database with default settings, the first owner account, sample products and orders.
 //
 //   npm run db:seed            # creates collections/indexes, adds data only if empty
 //   npm run db:seed -- --reset # wipes products + orders first (local databases only)
@@ -9,6 +9,8 @@ import { Order } from "@/server/models/Order";
 import { Product } from "@/server/models/Product";
 import { SETTINGS_KEY, Settings } from "@/server/models/Settings";
 import { User } from "@/server/models/User";
+import { AdminUser } from "@/server/models/AdminUser";
+import { ensureOwner } from "@/server/services/admins";
 import { productInputSchema, type ProductInput } from "@/lib/schemas/product";
 import { DEFAULT_SETTINGS } from "@/lib/schemas/settings";
 import type { OrderStatus } from "@/lib/schemas/order";
@@ -47,7 +49,13 @@ async function main() {
 
   // Creates the collections and the indexes declared in the schemas.
   // syncIndexes also drops indexes that no longer match the schema.
-  await Promise.all([Product.syncIndexes(), Order.syncIndexes(), Settings.syncIndexes(), User.syncIndexes()]);
+  await Promise.all([
+    Product.syncIndexes(),
+    Order.syncIndexes(),
+    Settings.syncIndexes(),
+    User.syncIndexes(),
+    AdminUser.syncIndexes(),
+  ]);
 
   if (reset) {
     const [products, orders] = await Promise.all([Product.deleteMany({}), Order.deleteMany({})]);
@@ -60,6 +68,16 @@ async function main() {
     { upsert: true },
   );
   console.log(settings.upsertedCount ? "Settings: created defaults" : "Settings: already exist, kept");
+
+  // First owner account, from ADMIN_EMAIL / ADMIN_PASSWORD. Only when no owner exists yet; after
+  // that, accounts are managed in /admin/staff and these variables are no longer used to log in.
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = env();
+  if (ADMIN_EMAIL && ADMIN_PASSWORD) {
+    const owner = await ensureOwner(ADMIN_EMAIL.toLowerCase(), ADMIN_PASSWORD);
+    console.log(owner === "created" ? `Admin: created owner ${ADMIN_EMAIL}` : "Admin: an owner already exists, kept");
+  } else {
+    console.log("Admin: ADMIN_EMAIL / ADMIN_PASSWORD not set, no owner created");
+  }
 
   const existing = await Product.countDocuments();
   if (existing > 0) {

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { logoutAction } from "@/server/actions/auth";
+import { getCurrentAdmin } from "@/server/auth/session";
+import { ADMIN_ROLE_LABELS } from "@/lib/schemas/admin";
 import { ActiveNavLinks, NavLinks } from "./AdminNavLinks";
 
 export function AdminNav() {
@@ -14,8 +16,9 @@ export function AdminNav() {
         <Logo size={20} />
       </span>
       <span className="px-3 pb-7 text-[11px] tracking-eyebrow text-muted">QUẢN TRỊ</span>
-      <Suspense fallback={<NavLinks pathname={null} />}>
-        <ActiveNavLinks />
+      {/* Reads the session cookie: streams in at request time. */}
+      <Suspense fallback={<NavLinks pathname={null} role={null} />}>
+        <SessionNav />
       </Suspense>
       <span className="mx-3 my-5 h-px bg-line" />
       <Link href="/" className="px-3 py-3 text-[13px] text-muted">
@@ -27,5 +30,21 @@ export function AdminNav() {
         </button>
       </form>
     </nav>
+  );
+}
+
+async function SessionNav() {
+  const admin = await getCurrentAdmin();
+  return (
+    <>
+      <ActiveNavLinks role={admin?.role ?? null} />
+      {admin && (
+        <span className="mt-4 flex flex-col gap-0.5 px-3 text-[12px] text-muted">
+          <span className="truncate text-ink">{admin.name}</span>
+          {/* The seeded owner is named after the role; show the email instead of repeating it. */}
+          {admin.name === ADMIN_ROLE_LABELS[admin.role] ? admin.email : ADMIN_ROLE_LABELS[admin.role]}
+        </span>
+      )}
+    </>
   );
 }

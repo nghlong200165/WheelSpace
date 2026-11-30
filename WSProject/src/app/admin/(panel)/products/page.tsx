@@ -34,7 +34,14 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const rarity = pick<Rarity>(params.rarity, RARITIES);
   const condition = pick<Condition>(params.condition, CONDITIONS);
-  const saved = typeof params.saved === "string" ? SAVED_MESSAGES[params.saved] : undefined;
+  const saved =
+    typeof params.saved === "string"
+      ? SAVED_MESSAGES[params.saved]
+      : params.welcome
+        ? "Đã đổi mật khẩu. Chào mừng bạn đến trang quản trị."
+        : undefined;
+  // requireAdmin sends staff here when they open an owner-only page.
+  const denied = params.denied === "1";
 
   const [products, stats] = await Promise.all([
     listProductsForAdmin({ q, rarity, condition }),
@@ -56,6 +63,11 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
         </Link>
       </div>
 
+      {denied && (
+        <p role="alert" className="border border-warning px-4 py-3 text-sm text-warning">
+          Trang đó chỉ dành cho chủ shop.
+        </p>
+      )}
       {saved && (
         <p role="status" className="border border-success px-4 py-3 text-sm text-success">
           {saved}

@@ -18,6 +18,7 @@ Danh sách dịch vụ và chi phí: `docs/THIRD_PARTY_SERVICES.md`.
 | Lưu ảnh | `storage/` | `STORAGE_PROVIDER` | `local` (máy), `cloudinary` (Vercel) |
 | Gửi email | `email/` | `EMAIL_PROVIDER` | `console` |
 | Gửi SMS / Zalo | `sms/` | `SMS_PROVIDER` | `console` |
+| Báo cho shop (đơn mới) | `notify/` | `NOTIFY_PROVIDER` | `console`, `telegram` |
 | Thanh toán | `payment/` | `PAYMENT_PROVIDER` | chuẩn đã có, cài `mock`/`payos` ở phần 4 |
 | Đăng nhập Google | `google/` | (bật khi có `GOOGLE_CLIENT_ID`) | `oauth.ts` |
 

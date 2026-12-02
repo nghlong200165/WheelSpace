@@ -16,6 +16,10 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
   EMAIL_PROVIDER: z.enum(["console"]).default("console"),
+  // Alerts to the shop (new orders).
+  NOTIFY_PROVIDER: z.enum(["console", "telegram"]).default("console"),
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_CHAT_ID: z.string().optional(),
   SMS_PROVIDER: z.enum(["console"]).default("console"),
   PAYMENT_PROVIDER: z.enum(["mock", "payos"]).default("mock"),
   PAYOS_CLIENT_ID: z.string().optional(),

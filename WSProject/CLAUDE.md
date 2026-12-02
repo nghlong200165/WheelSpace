@@ -181,6 +181,9 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
 
+- **2026-12-02:** Báo đơn mới qua **Telegram** (miễn phí, chủ dự án chọn; không làm badge/email). Tích hợp mới `integrations/notify/` (`console` cho máy, `telegram` gọi Bot API `sendMessage` parse_mode HTML) + `NOTIFY_PROVIDER`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. `services/notifications.ts` soạn tin (khách, SĐT, địa chỉ, món, ship, tổng, cách thanh toán / nội dung CK, ghi chú, link admin), escape HTML, không bao giờ throw. Gọi trong `placeOrderAction` bằng `after()` nên không làm chậm hay hỏng việc đặt hàng. `npm run check:telegram`: kiểm tra token, liệt kê chat id, gửi tin thử. Đã test luồng đặt hàng với `console`; **chưa test Telegram thật** (chờ chủ dự án tạo bot).
+- **2026-12-02:** Cloudinary đã test thật trên máy và trên Vercel (tải, hiển thị, resize, xóa) sau khi sửa API Secret bị copy thiếu.
+
 - **2026-12-02:** Lưu ảnh lên **Cloudinary** (gói Free) cho Vercel: `storage/cloudinary.ts` (upload/destroy ký SHA-1, đã đối chiếu ví dụ trong tài liệu Cloudinary), chỉ xóa ảnh trong `wheelspace/*`. Kiểm tra file ảnh gom vào `storage/validate.ts`. `next.config.ts` dùng loader riêng `src/lib/image-loader.ts`: ảnh Cloudinary thêm `f_auto,q_auto,c_limit,w_<width>`, ảnh khác giữ nguyên (không dùng tối ưu ảnh của Vercel nữa). Máy vẫn `STORAGE_PROVIDER=local`. Build production OK. **Chưa test upload thật** (chờ chủ dự án tạo tài khoản và nhập key). Ảnh cũ trong `uploads/` không tự chuyển lên.
   - Docker Desktop hay bị tắt trên máy chủ dự án làm MongoDB local tắt theo: gặp lỗi kết nối DB thì mở Docker Desktop rồi `npm run db:up`.
 

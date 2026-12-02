@@ -3,10 +3,12 @@
 import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getCustomerId } from "../auth/customer-session";
 import { rememberOrder } from "../auth/order-access";
 import { CACHE_TAGS } from "../cache-tags";
 import { placeOrder } from "../services/checkout";
+import { notifyNewOrder } from "../services/notifications";
 import { hitRateLimit } from "../services/rate-limit";
 import { failedForm, invalidForm, text } from "./form-helpers";
 import { checkoutInputSchema } from "@/lib/schemas/order";
@@ -59,5 +61,8 @@ export async function placeOrderAction(_prev: FormState, formData: FormData): Pr
   // Stock changed: product pages and lists must show it.
   updateTag(CACHE_TAGS.products);
   await rememberOrder(code);
+  // Alert the shop once the customer already has their response (a slow or failing alert never
+  // holds up or breaks the order).
+  after(() => notifyNewOrder(code));
   redirect(`/checkout/success/${code}`);
 }

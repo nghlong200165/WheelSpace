@@ -29,7 +29,12 @@ export async function saveSettingsAction(_prev: FormState, formData: FormData): 
     const qr = file instanceof File && file.size > 0 ? file : checkbox(formData, "removeBankQr") ? "remove" : undefined;
     await updateSettings(parsed.data, qr);
   } catch (err) {
-    return failedForm(err);
+    const state = failedForm(err);
+    // Storage errors are tagged "images" (shared with product photos); here they belong to the QR field.
+    if (state.fieldErrors?.images) {
+      state.fieldErrors = { ...state.fieldErrors, bankQr: state.fieldErrors.images };
+    }
+    return state;
   }
 
   updateTag(CACHE_TAGS.settings);

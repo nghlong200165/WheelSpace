@@ -15,7 +15,7 @@
 | payOS | Thanh toán VietQR, tự xác nhận tiền về | ⏸ Chưa dùng: hiện chuyển khoản bằng ảnh QR cố định, nhân viên duyệt tay (2026-11-30) | Xem mục 3.4 |
 | MongoDB Atlas | Database khi chạy thật | ⏳ Khi deploy | Free M0 → trả phí khi lớn |
 | Vercel | Hosting | ⏳ Khi deploy | **Lưu ý: gói free không cho dùng thương mại** |
-| Cloudinary | Lưu + tối ưu ảnh khi chạy thật | ⏳ Khi deploy (bắt buộc nếu dùng Vercel) | Free có giới hạn |
+| Cloudinary | Lưu + tối ưu ảnh khi chạy thật | ✅ Code xong (2026-12-02), dùng gói Free; bật bằng `STORAGE_PROVIDER=cloudinary` | Free có giới hạn |
 | Tên miền | wheelspace.vn / .com | ⏳ Khi deploy | ~300.000–800.000₫/năm |
 | Resend (email) | OTP, xác nhận đơn, báo có hàng | 💤 Để sau | Free 3.000 email/tháng |
 | SMS OTP (eSMS, SpeedSMS…) | Xác minh SĐT | 💤 Để sau | **Tốn phí mỗi tin** |
@@ -53,7 +53,7 @@ Ký hiệu: ✅ đang dùng · ⏳ sẽ cần khi deploy/phần tiếp theo · �
 ### 3.3 Cloudinary (lưu ảnh)
 - **Free:** khoảng 25 "credit"/tháng (tính chung dung lượng lưu, băng thông và số lần xử lý ảnh). Đủ cho shop nhỏ.
 - **Trả phí:** gói Plus ~89 USD/tháng, chỉ cần khi lượng truy cập lớn.
-- **Code cần thêm:** `integrations/storage/cloudinary.ts` + `STORAGE_PROVIDER=cloudinary` + biến `CLOUDINARY_*`. Xem README integrations.
+- **Đã làm:** `integrations/storage/cloudinary.ts` gọi thẳng upload API (không SDK), ảnh vào `wheelspace/products` và `wheelspace/settings`. Bật bằng `STORAGE_PROVIDER=cloudinary` + `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Ảnh hiển thị qua loader `src/lib/image-loader.ts` (Cloudinary tự resize, không tốn hạn mức tối ưu ảnh của Vercel).
 - **Thay thế:** Vercel Blob, Cloudflare R2 (free 10GB, rẻ băng thông), AWS S3.
 
 ### 3.4 payOS (thanh toán VietQR)

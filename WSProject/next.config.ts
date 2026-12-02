@@ -12,10 +12,9 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    // Product photos uploaded from the admin, served by src/app/uploads/[...path]/route.ts.
-    localPatterns: [{ pathname: "/uploads/**", search: "" }],
-    // Google account avatars shown on /account.
-    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
+    // Cloudinary photos are resized by Cloudinary, the rest are served as is (see the loader).
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
   },
   experimental: {
     // Product forms upload several phone photos at once (default limits are 1MB / 10MB).

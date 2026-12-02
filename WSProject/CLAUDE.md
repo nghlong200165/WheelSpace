@@ -181,6 +181,9 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
 
+- **2026-12-02:** Lưu ảnh lên **Cloudinary** (gói Free) cho Vercel: `storage/cloudinary.ts` (upload/destroy ký SHA-1, đã đối chiếu ví dụ trong tài liệu Cloudinary), chỉ xóa ảnh trong `wheelspace/*`. Kiểm tra file ảnh gom vào `storage/validate.ts`. `next.config.ts` dùng loader riêng `src/lib/image-loader.ts`: ảnh Cloudinary thêm `f_auto,q_auto,c_limit,w_<width>`, ảnh khác giữ nguyên (không dùng tối ưu ảnh của Vercel nữa). Máy vẫn `STORAGE_PROVIDER=local`. Build production OK. **Chưa test upload thật** (chờ chủ dự án tạo tài khoản và nhập key). Ảnh cũ trong `uploads/` không tự chuyển lên.
+  - Docker Desktop hay bị tắt trên máy chủ dự án làm MongoDB local tắt theo: gặp lỗi kết nối DB thì mở Docker Desktop rồi `npm run db:up`.
+
 - **2026-11-30:** Phí ship **theo từng tỉnh** (34 tỉnh, kể cả TP.HCM), chủ shop tự đặt: Cài đặt → Vận chuyển → chọn tỉnh trong dropdown thấy phí hiện tại → "Sửa" → "Xác nhận" mới lưu (`ShippingFeesEditor`, `setShippingFeeAction`, lưu riêng từng tỉnh, không qua nút Lưu cài đặt). Lưu dạng mảng `shippingFees: [{province, fee}]` vì "TP. Hồ Chí Minh" có dấu chấm (không dùng được làm khóa Map). Tỉnh chưa đặt dùng phí khởi đầu: TP.HCM 30.000₫, còn lại 100.000₫ (`src/lib/shipping.ts`). Ngưỡng miễn phí ship áp dụng mọi tỉnh. Giỏ hiện khoảng phí (min – max) và "Tổng cộng từ …"; checkout tính theo tỉnh đang chọn; server tính lại. Sửa thêm: đặt hàng bị từ chối mà giỏ không còn món nào thì vẫn hiện lý do. E2E: shipfees 16/16, checkout 35/35, cart 24/24, orders 33/33.
   - **Bài học:** sửa file bằng `node -e` trong bash làm **mất dấu \** trong regex (`/\D/g` thành `/D/g`). Code có regex thì sửa bằng công cụ Edit.
 - **2026-11-30:** Checkout `/checkout` → `/checkout/success/[code]`:

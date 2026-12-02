@@ -2,8 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { ServiceError } from "../../services/errors";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, type StorageProvider } from "./types";
+import type { StorageProvider } from "./types";
+import { checkImage } from "./validate";
 
 // Free, dev/demo only: files live in ./uploads (gitignored) and are served by
 // src/app/uploads/[...path]/route.ts. Does not work on Vercel (read-only filesystem).
@@ -19,11 +19,7 @@ export const localStorageProvider: StorageProvider = {
   name: "local",
 
   async saveImage(file, folder) {
-    const ext = ALLOWED_IMAGE_TYPES[file.type];
-    if (!ext) throw new ServiceError(`"${file.name}" không phải ảnh JPG, PNG hoặc WEBP`, "images");
-    if (file.size > MAX_IMAGE_BYTES) {
-      throw new ServiceError(`"${file.name}" lớn hơn ${MAX_IMAGE_BYTES / 1024 / 1024}MB`, "images");
-    }
+    const ext = checkImage(file);
     const name = `${randomUUID()}.${ext}`;
     await mkdir(path.join(UPLOAD_ROOT, folder), { recursive: true });
     await writeFile(path.join(UPLOAD_ROOT, folder, name), Buffer.from(await file.arrayBuffer()));

@@ -15,7 +15,7 @@ Danh sách dịch vụ và chi phí: `docs/THIRD_PARTY_SERVICES.md`.
 
 | Loại | Thư mục | Biến chọn | Đang có |
 |---|---|---|---|
-| Lưu ảnh | `storage/` | `STORAGE_PROVIDER` | `local` |
+| Lưu ảnh | `storage/` | `STORAGE_PROVIDER` | `local` (máy), `cloudinary` (Vercel) |
 | Gửi email | `email/` | `EMAIL_PROVIDER` | `console` |
 | Gửi SMS / Zalo | `sms/` | `SMS_PROVIDER` | `console` |
 | Thanh toán | `payment/` | `PAYMENT_PROVIDER` | chuẩn đã có, cài `mock`/`payos` ở phần 4 |

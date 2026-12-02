@@ -12,8 +12,11 @@ import {
   MAX_PRODUCT_IMAGES,
   RARITIES,
   RARITY_LABELS,
+  type Condition,
   type ProductDTO,
+  type Rarity,
 } from "@/lib/schemas/product";
+import { guessMgtNumber, normalizeMgtNumber, productSku } from "@/lib/sku";
 import {
   CheckboxField,
   FormMessage,
@@ -32,6 +35,23 @@ const BRAND_OPTIONS = [{ value: "", label: "Chọn hãng xe" }, ...BRANDS.map((b
 export function ProductForm({ product }: { product?: ProductDTO }) {
   const [state, formAction, pending] = useActionState(saveProductAction, INITIAL_FORM_STATE);
   const errors = state.fieldErrors ?? {};
+
+  // Live SKU preview: Mini GT number + rarity + condition (src/lib/sku.ts).
+  const [mgtInput, setMgtInput] = useState(product ? product.mgtNumber || guessMgtNumber(product.code) : "");
+  const [rarity, setRarity] = useState<Rarity>(product?.rarity ?? "normal");
+  const [condition, setCondition] = useState<Condition>(product?.condition ?? "new");
+  const mgtNumber = normalizeMgtNumber(mgtInput);
+  const sku = mgtNumber ? productSku(mgtNumber, rarity, condition) : null;
+  const skuHint = sku ? (
+    <>
+      SKU: <strong className="font-medium text-ink">{sku}</strong>
+      {product && product.code !== sku && <> (mã cũ {product.code}, link sản phẩm sẽ đổi)</>}
+    </>
+  ) : product && !product.mgtNumber && !mgtInput.trim() ? (
+    `Để trống thì giữ mã cũ ${product.code}. Số in trên hộp, SKU tự tạo theo độ hiếm và tình trạng.`
+  ) : (
+    "Số in trên hộp. SKU tự tạo theo độ hiếm và tình trạng."
+  );
 
   // Existing images kept on the product, in display order (first = cover).
   const [kept, setKept] = useState<string[]>(product?.images ?? []);
@@ -94,7 +114,23 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
         <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-6">
           <Panel title="THÔNG TIN">
             <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
-              <TextField label="Mã sản phẩm *" name="code" defaultValue={product?.code} placeholder="MGT00XXX" error={errors.code} />
+              <div className="flex flex-col gap-1.5">
+                <TextField
+                  label="Số Mini GT *"
+                  name="mgtNumber"
+                  value={mgtInput}
+                  onChange={(e) => setMgtInput(e.target.value)}
+                  placeholder="VD: 512 hoặc MGT00512-L"
+                  autoComplete="off"
+                  error={errors.mgtNumber}
+                  hint={skuHint}
+                />
+                {errors.mgtNumber && sku && (
+                  <Link href={`/admin/products?q=${encodeURIComponent(sku)}`} className="text-xs underline">
+                    Xem sản phẩm {sku} →
+                  </Link>
+                )}
+              </div>
               <TextField
                 label="Giá (₫) *"
                 name="price"
@@ -119,14 +155,16 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
               <SelectField
                 label="Độ hiếm"
                 name="rarity"
-                defaultValue={product?.rarity ?? "normal"}
+                value={rarity}
+                onChange={(e) => setRarity(e.target.value as Rarity)}
                 options={RARITIES.map((r) => ({ value: r, label: RARITY_LABELS[r] }))}
                 error={errors.rarity}
               />
               <SelectField
                 label="Tình trạng"
                 name="condition"
-                defaultValue={product?.condition ?? "new"}
+                value={condition}
+                onChange={(e) => setCondition(e.target.value as Condition)}
                 options={CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABELS[c] }))}
                 error={errors.condition}
               />

@@ -15,6 +15,7 @@ import {
 import type { CatalogFilter } from "@/lib/schemas/catalog";
 import { isBrand, type Brand } from "@/lib/brands";
 import { productSlug, slugify } from "@/lib/slug";
+import { normalizeMgtNumber, productSku } from "@/lib/sku";
 
 type LeanProduct = ProductDoc & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
 
@@ -22,6 +23,7 @@ function toDTO(doc: LeanProduct): ProductDTO {
   return {
     id: doc._id.toString(),
     code: doc.code,
+    mgtNumber: doc.mgtNumber ?? "",
     name: doc.name,
     // Older documents may hold a brand outside the fixed list; show them as "Khác".
     brand: isBrand(doc.brand ?? "") ? (doc.brand as Brand) : "Khác",
@@ -48,6 +50,34 @@ function isDuplicateKeyError(err: unknown): boolean {
   return err instanceof mongo.MongoServerError && err.code === 11000;
 }
 
+function duplicateSkuError(code: string): ServiceError {
+  return new ServiceError(`Đã có sản phẩm ${code}. Hãy tăng tồn kho ở sản phẩm đó.`, "mgtNumber");
+}
+
+// Name or code contains the text; a model number typed any way ("mgt 512", "512") also finds every
+// version of that model (MGT00512-N, MGT00512-CH-N…).
+function searchQuery(q: string): Record<string, unknown>[] {
+  const pattern = new RegExp(escapeRegex(q), "i");
+  const or: Record<string, unknown>[] = [{ name: pattern }, { code: pattern }];
+  const mgtNumber = normalizeMgtNumber(q);
+  if (mgtNumber) or.push({ mgtNumber });
+  return or;
+}
+
+// SKU from the form input. A product created before SKUs keeps its old code until a number is
+// entered. Fails early when another product already has the SKU, so the admin gets a clear message
+// (the unique index still guards against races).
+async function skuFor(input: ProductInput, existing?: LeanProduct): Promise<string> {
+  if (!input.mgtNumber) {
+    if (existing && !existing.mgtNumber) return existing.code;
+    throw new ServiceError("Nhập số Mini GT", "mgtNumber");
+  }
+  const code = productSku(input.mgtNumber, input.rarity, input.condition);
+  const taken = await Product.exists({ code, ...(existing ? { _id: { $ne: existing._id } } : {}) });
+  if (taken) throw duplicateSkuError(code);
+  return code;
+}
+
 async function uploadAll(files: File[]): Promise<string[]> {
   const urls: string[] = [];
   try {
@@ -68,10 +98,7 @@ export type AdminProductFilter = { q?: string; rarity?: Rarity; condition?: Cond
 export async function listProductsForAdmin(filter: AdminProductFilter = {}): Promise<ProductDTO[]> {
   await connectDb();
   const query: Record<string, unknown> = {};
-  if (filter.q) {
-    const pattern = new RegExp(escapeRegex(filter.q), "i");
-    query.$or = [{ name: pattern }, { code: pattern }];
-  }
+  if (filter.q) query.$or = searchQuery(filter.q);
   if (filter.rarity) query.rarity = filter.rarity;
   if (filter.condition) query.condition = filter.condition;
 
@@ -120,10 +147,7 @@ export async function listRareProducts(limit: number): Promise<ProductDTO[]> {
 // MongoDB query for the storefront filters (visible products only).
 function storeQuery(filter: CatalogFilter, { ignoreBrands = false } = {}): Record<string, unknown> {
   const query: Record<string, unknown> = { isVisible: true };
-  if (filter.q) {
-    const pattern = new RegExp(escapeRegex(filter.q), "i");
-    query.$or = [{ name: pattern }, { code: pattern }];
-  }
+  if (filter.q) query.$or = searchQuery(filter.q);
   if (filter.rarities.length) query.rarity = { $in: filter.rarities };
   if (!ignoreBrands && filter.brands.length) query.brand = { $in: filter.brands };
   if (filter.conditions.length) query.condition = { $in: filter.conditions };
@@ -284,13 +308,14 @@ export async function createProduct(input: ProductInput, newImages: File[]): Pro
     throw new ServiceError(`Tối đa ${MAX_PRODUCT_IMAGES} ảnh`, "images");
   }
   await connectDb();
+  const code = await skuFor(input);
   const uploaded = await uploadAll(newImages);
   try {
-    const doc = await Product.create({ ...input, images: uploaded });
+    const doc = await Product.create({ ...input, code, images: uploaded });
     return toDTO(doc.toObject() as LeanProduct);
   } catch (err) {
     await deleteImages(uploaded);
-    if (isDuplicateKeyError(err)) throw new ServiceError("Mã sản phẩm đã tồn tại", "code");
+    if (isDuplicateKeyError(err)) throw duplicateSkuError(code);
     throw err;
   }
 }
@@ -308,11 +333,12 @@ export async function updateProduct(id: string, input: ProductInput, newImages: 
     throw new ServiceError(`Tối đa ${MAX_PRODUCT_IMAGES} ảnh`, "images");
   }
 
+  const code = await skuFor(input, existing);
   const uploaded = await uploadAll(newImages);
   try {
     const doc = await Product.findByIdAndUpdate(
       id,
-      { ...input, images: [...kept, ...uploaded] },
+      { ...input, code, images: [...kept, ...uploaded] },
       { returnDocument: "after", runValidators: true },
     ).lean<LeanProduct>();
     if (!doc) throw new ServiceError("Không tìm thấy sản phẩm");
@@ -320,7 +346,7 @@ export async function updateProduct(id: string, input: ProductInput, newImages: 
     return toDTO(doc);
   } catch (err) {
     await deleteImages(uploaded);
-    if (isDuplicateKeyError(err)) throw new ServiceError("Mã sản phẩm đã tồn tại", "code");
+    if (isDuplicateKeyError(err)) throw duplicateSkuError(code);
     throw err;
   }
 }

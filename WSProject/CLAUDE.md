@@ -133,6 +133,7 @@ npm run db:down        # Tắt MongoDB
 - [2026-11-25] Admin không dùng Auth.js: chỉ có 1 admin, email/mật khẩu đặt trong env, cookie phiên ký HMAC-SHA256 có hạn 7 ngày. Trang admin đặt `instant = false` (chấp nhận điều hướng chờ server).
 - [2026-11-25] Ảnh sản phẩm: tối đa 10 ảnh, mỗi ảnh ≤ 8MB, chỉ nhận JPG/PNG/WEBP, tên file là UUID. Ảnh đầu tiên là ảnh đại diện. Sửa hoặc xóa sản phẩm thì xóa luôn file ảnh không còn dùng.
 - [2026-11-25] Link Messenger chỉ chấp nhận http/https (giá trị này được render thành href, chặn `javascript:`).
+- [2026-12-02] **Mã sản phẩm (SKU) = số Mini GT + hậu tố** (phương án A, `src/lib/sku.ts`). Admin chỉ nhập số trên hộp (`512`, `mgt 512` → `MGT00512`; giữ `-L`/`-R` tay lái của Mini GT; dòng khác như `KHMG001` giữ tiền tố). Hậu tố: Chase `CH`, Limited `LTD`; New `N`, Lướt `LT`, Used `U` (không dùng `L` đứng riêng vì trùng tay lái trái). Ví dụ `MGT00512-CH-N`. Lưu `mgtNumber` + `code` (SKU, unique). Trùng SKU thì báo "tăng tồn kho ở sản phẩm đó". Đổi tình trạng/độ hiếm thì SKU và link sản phẩm đổi theo. Sản phẩm tạo trước đó (`mgtNumber` rỗng) giữ mã cũ cho tới khi admin nhập số.
 - [2026-11-25] Đơn payOS trừ kho ngay khi tạo đơn và hết hạn thanh toán sau 30 phút (hủy đơn và trả kho). Mã đơn có dạng `WS-XXXXXX`. Địa chỉ gồm Tỉnh/Thành + Phường/Xã nhập dạng text.
 - [2026-11-25] MongoDB local chạy ở cổng 27018, vì 27017 đã bị container `revoland-mongo` của dự án khác chiếm.
 
@@ -180,6 +181,8 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 ## 8. Nhật ký phiên
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
+
+- **2026-12-02:** SKU tự tạo từ số Mini GT (quyết định ở mục 5). Form admin: ô "Số Mini GT" + xem trước SKU, trùng thì có link tới sản phẩm đó. Tìm kiếm (admin + cửa hàng) gõ `512`/`mgt 512` ra mọi bản của mẫu đó. Seed giữ mã `MGT-DEMO-xx` (không phải số thật). E2E `sku.mjs` 20/20 (lần chạy sạch); detail/products lệch vài bài do DB local có 13 sản phẩm, `APP_URL` khác cổng test và ảnh Cloudinary, không liên quan. Docker Desktop nằm ở `%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`.
 
 - **2026-12-02:** Báo đơn mới qua **Telegram** (miễn phí, chủ dự án chọn; không làm badge/email). Tích hợp mới `integrations/notify/` (`console` cho máy, `telegram` gọi Bot API `sendMessage` parse_mode HTML) + `NOTIFY_PROVIDER`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. `services/notifications.ts` soạn tin (khách, SĐT, địa chỉ, món, ship, tổng, cách thanh toán / nội dung CK, ghi chú, link admin), escape HTML, không bao giờ throw. Gọi trong `placeOrderAction` bằng `after()` nên không làm chậm hay hỏng việc đặt hàng. `npm run check:telegram`: kiểm tra token, liệt kê chat id, gửi tin thử. Đã test luồng đặt hàng với `console`; **chưa test Telegram thật** (chờ chủ dự án tạo bot).
 - **2026-12-02:** Cloudinary đã test thật trên máy và trên Vercel (tải, hiển thị, resize, xóa) sau khi sửa API Secret bị copy thiếu.

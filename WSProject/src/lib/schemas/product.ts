@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BRANDS } from "../brands";
+import { normalizeMgtNumber } from "../sku";
 
 export const MAX_PRODUCT_IMAGES = 10;
 
@@ -23,8 +24,13 @@ export const CONDITION_LABELS: Record<Condition, string> = {
 
 // Input accepted by the admin "create/update product" form.
 export const productInputSchema = z.object({
-  // Must contain a letter or digit: the code ends the product's URL slug.
-  code: z.string().trim().min(1, "Nhập mã sản phẩm").max(32).regex(/[a-z0-9]/i, "Mã phải có chữ hoặc số"),
+  // Mini GT number on the box; the SKU (code) is built from it, see src/lib/sku.ts. Empty is only
+  // accepted for products created before SKUs, which then keep their old code (checked in the service).
+  mgtNumber: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || normalizeMgtNumber(v) !== null, "Số Mini GT không hợp lệ (VD: MGT00512, 512, MGT00512-L)")
+    .transform((v) => (v === "" ? "" : normalizeMgtNumber(v)!)),
   name: z.string().trim().min(1, "Nhập tên sản phẩm").max(160),
   // Car maker from the fixed list in src/lib/brands.ts (storefront "Hãng xe" filter).
   brand: z.enum(BRANDS, { error: "Chọn hãng xe" }),
@@ -44,8 +50,10 @@ export const productInputSchema = z.object({
 export type ProductInput = z.infer<typeof productInputSchema>;
 
 // Plain object returned by services to the UI (never a Mongoose document).
+// `code` is the SKU and ends the product's URL slug. `mgtNumber` is "" on products created before SKUs.
 export type ProductDTO = ProductInput & {
   id: string;
+  code: string;
   createdAt: string;
   updatedAt: string;
 };

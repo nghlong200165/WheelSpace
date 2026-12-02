@@ -4,7 +4,9 @@ import { CONDITIONS, RARITIES } from "@/lib/schemas/product";
 
 const productSchema = new Schema(
   {
+    // SKU, built from mgtNumber + rarity + condition (src/lib/sku.ts). Older products keep a free-text code.
     code: { type: String, required: true, trim: true, unique: true },
+    mgtNumber: { type: String, trim: true, default: "" },
     name: { type: String, required: true, trim: true },
     brand: { type: String, trim: true, default: "" },
     price: { type: Number, required: true, min: 0 },

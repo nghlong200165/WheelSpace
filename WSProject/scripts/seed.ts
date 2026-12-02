@@ -16,10 +16,11 @@ import { DEFAULT_SETTINGS } from "@/lib/schemas/settings";
 import type { OrderStatus } from "@/lib/schemas/order";
 import { defaultShippingFee } from "@/lib/shipping";
 
-type SampleProduct = Pick<ProductInput, "code" | "name" | "brand" | "price" | "rarity" | "condition" | "stock"> &
+type SampleProduct = { code: string } & Pick<ProductInput, "name" | "brand" | "price" | "rarity" | "condition" | "stock"> &
   Partial<ProductInput>;
 
-// Sample data only: names are real models, codes and prices are placeholders.
+// Sample data only: names are real models, codes and prices are placeholders. The codes are not real
+// Mini GT numbers, so samples have no mgtNumber (like products created before SKUs).
 const SAMPLE_PRODUCTS: SampleProduct[] = [
   { code: "MGT-DEMO-01", name: "Nissan Skyline GT-R (R34) V-Spec", brand: "Nissan", price: 350000, rarity: "chase", condition: "new", stock: 2, isNewArrival: true },
   { code: "MGT-DEMO-02", name: "Porsche 911 GT3 RS", brand: "Porsche", price: 290000, rarity: "normal", condition: "new", stock: 5, isNewArrival: true },
@@ -84,7 +85,8 @@ async function main() {
   if (existing > 0) {
     console.log(`Products: ${existing} already exist, skipped (use --reset to replace)`);
   } else {
-    const docs = SAMPLE_PRODUCTS.map((p) => productInputSchema.parse(p));
+    const sampleSchema = productInputSchema.omit({ mgtNumber: true });
+    const docs = SAMPLE_PRODUCTS.map((p) => ({ ...sampleSchema.parse(p), code: p.code }));
     await Product.insertMany(docs);
     console.log(`Products: inserted ${docs.length} samples`);
   }

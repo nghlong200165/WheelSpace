@@ -135,6 +135,7 @@ npm run db:down        # Tắt MongoDB
 - [2026-11-25] Ảnh sản phẩm: tối đa 10 ảnh, mỗi ảnh ≤ 8MB, chỉ nhận JPG/PNG/WEBP, tên file là UUID. Ảnh đầu tiên là ảnh đại diện. Sửa hoặc xóa sản phẩm thì xóa luôn file ảnh không còn dùng.
 - [2026-11-25] Link Messenger chỉ chấp nhận http/https (giá trị này được render thành href, chặn `javascript:`).
 - [2026-12-04] Nhân viên được xóa sản phẩm và sửa giá (giữ như cũ, chủ dự án xác nhận).
+- [2026-12-04] **Thống kê doanh thu** `/admin/stats`, chỉ chủ shop. Không cần cổng thanh toán: tính từ đơn trong DB. Doanh thu = tiền hàng (`subtotal`, không gồm ship) của đơn không hủy, theo ngày đặt (giờ VN, `src/lib/stats.ts`). "Đã thu" = đã đánh dấu thu tiền, hoặc COD đã hoàn tất; còn lại là "chờ thu". Khoảng: hôm nay, 7 ngày, 30 ngày (mặc định), tháng này, tháng trước; so với kỳ trước cùng độ dài. Có biểu đồ theo ngày, bán chạy, theo tỉnh, theo cách thanh toán, việc cần xử lý.
 - [2026-12-04] **Trang Giới thiệu shop** `/about`, chỉ chủ shop sửa ở `/admin/about`: đoạn giới thiệu, tối đa 6 ảnh (ảnh đầu là ảnh bìa), địa chỉ, giờ mở cửa, link Google Maps, tên hộ kinh doanh, mã số thuế. Lưu trong `settings.about` (cache tag `settings`). Ô trống thì ẩn. Mã số thuế không hiện ở chân trang (chủ dự án chọn). Liên hệ lấy từ Cài đặt.
 - [2026-12-04] Chat hỗ trợ = nút nổi mở link Messenger/fanpage nhập ở Cài đặt (đã có sẵn, `MessengerButton`). Không làm chat trên web, không Zalo, không widget ngoài.
 - [2026-12-04] **Trang chính sách cố định trong code** (`src/lib/policies.ts`, chủ dự án không cần sửa trong admin): `/policies` + `returns`, `shipping`, `payment`, `privacy`. Đổi trả 7 ngày chỉ khi lỗi/giao sai/hư do vận chuyển, bắt buộc video mở hộp, shop chịu ship 2 chiều khi lỗi; hàng Lướt/Used chỉ khi khác mô tả; COD được xem bên ngoài, không bóc seal. Link ở footer, trang thanh toán, sitemap. Chưa có thông tin hộ kinh doanh (tên, địa chỉ, MST) cho đăng ký Bộ Công Thương.
@@ -187,6 +188,8 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 ## 8. Nhật ký phiên
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
+
+- **2026-12-04:** Thống kê doanh thu (quyết định ở mục 5): `services/stats.ts` (aggregate MongoDB), `components/admin/RevenueChart.tsx` (cột một màu, tooltip, dạng bảng). Kiểm tra phép tính bằng cách chèn 6 đơn đã biết và so chênh lệch: 17/17. E2E `stats.mjs` 14/14.
 
 - **2026-12-04:** Trang Giới thiệu shop (quyết định ở mục 5). Phần chọn ảnh tách thành `components/admin/ImagePicker.tsx`, dùng chung cho form sản phẩm và form giới thiệu. E2E `about.mjs` 18/19: bài menu fail vì test đếm trước khi menu stream xong; kiểm lại có chờ thì pass. Test chạy server với `STORAGE_PROVIDER=local` để không đẩy ảnh test lên Cloudinary.
 

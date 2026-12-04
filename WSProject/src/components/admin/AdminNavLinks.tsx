@@ -8,6 +8,7 @@ import type { AdminRole } from "@/lib/schemas/admin";
 const LINKS = [
   { href: "/admin/products", label: "Sản phẩm" },
   { href: "/admin/orders", label: "Đơn hàng" },
+  { href: "/admin/stats", label: "Thống kê", ownerOnly: true },
   { href: "/admin/customers", label: "Khách hàng", ownerOnly: true },
   { href: "/admin/settings", label: "Cài đặt", ownerOnly: true },
   { href: "/admin/about", label: "Giới thiệu shop", ownerOnly: true },

@@ -18,7 +18,7 @@ export default async function AdminStaffPage() {
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[28px] font-normal">Nhân viên</h1>
         <span className="text-[13px] text-muted">
-          Chủ shop: toàn quyền. Nhân viên: chỉ sản phẩm và đơn hàng (không xem cài đặt, giới thiệu shop, khách hàng, nhân viên).
+          Chủ shop: toàn quyền. Nhân viên: chỉ sản phẩm và đơn hàng (không xem thống kê, cài đặt, giới thiệu shop, khách hàng, nhân viên).
         </span>
       </div>
 

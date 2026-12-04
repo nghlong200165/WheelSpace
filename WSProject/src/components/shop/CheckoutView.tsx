@@ -249,6 +249,17 @@ export function CheckoutView({
         <p className="text-xs leading-relaxed text-muted">
           Shop sẽ gọi hoặc nhắn tin xác nhận trước khi giao. Bạn tra cứu đơn bằng mã đơn và số điện thoại.
         </p>
+        <p className="text-xs leading-relaxed text-muted">
+          Đặt hàng là bạn đồng ý với{" "}
+          <Link href="/policies/returns" target="_blank" className="underline">
+            chính sách đổi trả
+          </Link>{" "}
+          và{" "}
+          <Link href="/policies/privacy" target="_blank" className="underline">
+            bảo mật thông tin
+          </Link>
+          .
+        </p>
       </aside>
     </form>
   );

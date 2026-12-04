@@ -3,8 +3,9 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "../auth/session";
 import { CACHE_TAGS } from "../cache-tags";
-import { setShippingFee, updateSettings } from "../services/settings";
+import { setShippingFee, updateAbout, updateSettings } from "../services/settings";
 import { checkbox, digits, failedForm, invalidForm, text } from "./form-helpers";
+import { aboutInputSchema } from "@/lib/schemas/about";
 import { settingsInputSchema, shippingFeeInputSchema } from "@/lib/schemas/settings";
 import type { FormState } from "@/lib/form-state";
 
@@ -40,6 +41,38 @@ export async function saveSettingsAction(_prev: FormState, formData: FormData): 
   updateTag(CACHE_TAGS.settings);
   revalidatePath("/admin/settings");
   return { ok: true, message: "Đã lưu cài đặt." };
+}
+
+export async function saveAboutAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin({ role: "owner" });
+
+  let images: unknown;
+  try {
+    images = JSON.parse(text(formData, "keepImages") || "[]");
+  } catch {
+    images = [];
+  }
+  const parsed = aboutInputSchema.safeParse({
+    intro: text(formData, "intro"),
+    address: text(formData, "address"),
+    openingHours: text(formData, "openingHours"),
+    mapUrl: text(formData, "mapUrl").trim(),
+    businessName: text(formData, "businessName"),
+    taxCode: text(formData, "taxCode"),
+    images,
+  });
+  if (!parsed.success) return invalidForm(parsed.error);
+
+  const newImages = formData.getAll("newImages").filter((file): file is File => file instanceof File && file.size > 0);
+  try {
+    await updateAbout(parsed.data, newImages);
+  } catch (err) {
+    return failedForm(err);
+  }
+
+  updateTag(CACHE_TAGS.settings);
+  revalidatePath("/admin/about");
+  return { ok: true, message: "Đã lưu trang giới thiệu." };
 }
 
 // Saves the shipping fee of one province (the confirm button of the per-province editor).

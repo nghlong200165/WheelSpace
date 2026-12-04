@@ -24,6 +24,16 @@ const settingsSchema = new Schema(
     bankAccountNumber: { type: String, default: "" },
     bankAccountName: { type: String, default: "" },
     bankQrImage: { type: String, default: "" },
+    // "Giới thiệu shop" page (/about), edited in /admin/about.
+    about: {
+      intro: { type: String, default: "" },
+      address: { type: String, default: "" },
+      openingHours: { type: String, default: "" },
+      mapUrl: { type: String, default: "" },
+      businessName: { type: String, default: "" },
+      taxCode: { type: String, default: "" },
+      images: { type: [String], default: [] },
+    },
   },
   { timestamps: true },
 );

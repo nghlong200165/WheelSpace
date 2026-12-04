@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/admin/orders", label: "Đơn hàng" },
   { href: "/admin/customers", label: "Khách hàng", ownerOnly: true },
   { href: "/admin/settings", label: "Cài đặt", ownerOnly: true },
+  { href: "/admin/about", label: "Giới thiệu shop", ownerOnly: true },
   { href: "/admin/staff", label: "Nhân viên", ownerOnly: true },
   { href: "/admin/account", label: "Tài khoản của tôi" },
 ];

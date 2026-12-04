@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
+import { POLICIES } from "@/lib/policies";
 import type { SettingsDTO } from "@/lib/schemas/settings";
 
 export function SiteFooter({ settings }: { settings: SettingsDTO }) {
@@ -17,6 +18,15 @@ export function SiteFooter({ settings }: { settings: SettingsDTO }) {
           <span className="text-[11px] tracking-eyebrow text-ink">CỬA HÀNG</span>
           <Link href="/products">Sản phẩm</Link>
           <Link href="/order-lookup">Tra cứu đơn</Link>
+          <Link href="/about">Giới thiệu</Link>
+        </div>
+        <div className="flex flex-col gap-3">
+          <span className="text-[11px] tracking-eyebrow text-ink">CHÍNH SÁCH</span>
+          {POLICIES.map((p) => (
+            <Link key={p.slug} href={`/policies/${p.slug}`}>
+              {p.title}
+            </Link>
+          ))}
         </div>
         {(messengerUrl || contactPhone || contactEmail) && (
           <div className="flex flex-col gap-3">

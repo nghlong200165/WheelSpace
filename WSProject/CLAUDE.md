@@ -27,7 +27,7 @@ Rule làm việc & onboarding: @ONBOARDING.md
 | ODM | Mongoose | 9 |
 | Validate | Zod (schema dùng chung FE/BE trong `src/lib/schemas/`) | 4 |
 | Thanh toán | payOS (VietQR, webhook) + COD. Demo: `PAYMENT_PROVIDER=mock` | |
-| Auth admin | 1 tài khoản admin từ env + cookie phiên ký bằng `SESSION_SECRET` | |
+| Auth admin | Tài khoản trong collection `adminusers` (chủ shop/nhân viên), mật khẩu + bảo mật 2 lớp (app xác thực), cookie phiên ký bằng `SESSION_SECRET` | `qrcode` 1.5 |
 | Ảnh | Demo: lưu thư mục `uploads/` (gitignored), phục vụ qua route `/uploads/[...path]`. Trước khi deploy Vercel phải đổi `src/server/services/storage.ts` sang Cloudinary | |
 | Hạ tầng / Deploy | Vercel (gói free) | |
 
@@ -88,6 +88,7 @@ npm run dev            # Dev server: http://localhost:3000, kiểm tra DB: /api/
 npm run typecheck      # Kiểm tra type
 npm run check:oauth    # Kiểm tra luồng trao đổi Google OAuth (giả lập Google, không cần mạng)
 npm run check:accounts # Kiểm tra quy tắc tài khoản trên DB local (đăng ký, khóa, gộp Google); tự dọn dữ liệu test
+npm run admin:reset-2fa -- <email>  # Tắt bảo mật 2 lớp của 1 tài khoản admin (khi chủ shop mất điện thoại + hết mã dự phòng); DB theo MONGODB_URI
 npm run lint           # ESLint
 npm run build          # Build production (tắt dev server trước, xem lưu ý mục 2)
 npm run db:down        # Tắt MongoDB
@@ -133,6 +134,11 @@ npm run db:down        # Tắt MongoDB
 - [2026-11-25] Admin không dùng Auth.js: chỉ có 1 admin, email/mật khẩu đặt trong env, cookie phiên ký HMAC-SHA256 có hạn 7 ngày. Trang admin đặt `instant = false` (chấp nhận điều hướng chờ server).
 - [2026-11-25] Ảnh sản phẩm: tối đa 10 ảnh, mỗi ảnh ≤ 8MB, chỉ nhận JPG/PNG/WEBP, tên file là UUID. Ảnh đầu tiên là ảnh đại diện. Sửa hoặc xóa sản phẩm thì xóa luôn file ảnh không còn dùng.
 - [2026-11-25] Link Messenger chỉ chấp nhận http/https (giá trị này được render thành href, chặn `javascript:`).
+- [2026-12-04] Nhân viên được xóa sản phẩm và sửa giá (giữ như cũ, chủ dự án xác nhận).
+- [2026-12-04] **Trang Giới thiệu shop** `/about`, chỉ chủ shop sửa ở `/admin/about`: đoạn giới thiệu, tối đa 6 ảnh (ảnh đầu là ảnh bìa), địa chỉ, giờ mở cửa, link Google Maps, tên hộ kinh doanh, mã số thuế. Lưu trong `settings.about` (cache tag `settings`). Ô trống thì ẩn. Mã số thuế không hiện ở chân trang (chủ dự án chọn). Liên hệ lấy từ Cài đặt.
+- [2026-12-04] Chat hỗ trợ = nút nổi mở link Messenger/fanpage nhập ở Cài đặt (đã có sẵn, `MessengerButton`). Không làm chat trên web, không Zalo, không widget ngoài.
+- [2026-12-04] **Trang chính sách cố định trong code** (`src/lib/policies.ts`, chủ dự án không cần sửa trong admin): `/policies` + `returns`, `shipping`, `payment`, `privacy`. Đổi trả 7 ngày chỉ khi lỗi/giao sai/hư do vận chuyển, bắt buộc video mở hộp, shop chịu ship 2 chiều khi lỗi; hàng Lướt/Used chỉ khi khác mô tả; COD được xem bên ngoài, không bóc seal. Link ở footer, trang thanh toán, sitemap. Chưa có thông tin hộ kinh doanh (tên, địa chỉ, MST) cho đăng ký Bộ Công Thương.
+- [2026-12-04] **Bảo mật 2 lớp bắt buộc cho mọi tài khoản admin**, bằng app xác thực (TOTP RFC 6238, tự viết trong `services/totp.ts`, không SMS). Luồng: mật khẩu → cookie tạm `ws_admin_2fa` (10 phút, path `/admin`) → `/admin/login/verify` (mã 6 số hoặc mã dự phòng) hoặc `/admin/login/setup` lần đầu (QR từ thư viện `qrcode`, 8 mã dự phòng hiện 1 lần, lưu SHA-256). Phiên chỉ hợp lệ khi tài khoản đã bật 2 lớp (`getCurrentAdmin`), nên phiên cũ hết hạn khi lên bản này. Khóa 2FA mã hóa AES-GCM (`auth/secret-box.ts`, khóa dẫn từ `SESSION_SECRET`). Mã sai dùng chung bộ đếm khóa 5 lần/15 phút với mật khẩu; một mã không dùng lại được (`totpLastStep`). Không có "ghi nhớ thiết bị". Mất máy: chủ shop bấm "Đặt lại 2 lớp" ở `/admin/staff`; chủ shop tự mất thì `npm run admin:reset-2fa`.
 - [2026-12-02] **Mã sản phẩm (SKU) = số Mini GT + hậu tố** (phương án A, `src/lib/sku.ts`). Admin chỉ nhập số trên hộp (`512`, `mgt 512` → `MGT00512`; giữ `-L`/`-R` tay lái của Mini GT; dòng khác như `KHMG001` giữ tiền tố). Hậu tố: Chase `CH`, Limited `LTD`; New `N`, Lướt `LT`, Used `U` (không dùng `L` đứng riêng vì trùng tay lái trái). Ví dụ `MGT00512-CH-N`. Lưu `mgtNumber` + `code` (SKU, unique). Trùng SKU thì báo "tăng tồn kho ở sản phẩm đó". Đổi tình trạng/độ hiếm thì SKU và link sản phẩm đổi theo. Sản phẩm tạo trước đó (`mgtNumber` rỗng) giữ mã cũ cho tới khi admin nhập số.
 - [2026-11-25] Đơn payOS trừ kho ngay khi tạo đơn và hết hạn thanh toán sau 30 phút (hủy đơn và trả kho). Mã đơn có dạng `WS-XXXXXX`. Địa chỉ gồm Tỉnh/Thành + Phường/Xã nhập dạng text.
 - [2026-11-25] MongoDB local chạy ở cổng 27018, vì 27017 đã bị container `revoland-mongo` của dự án khác chiếm.
@@ -153,7 +159,7 @@ npm run db:down        # Tắt MongoDB
 |---|---|
 | `MONGODB_URI` | Chuỗi kết nối MongoDB |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Chỉ dùng cho `npm run db:seed` để tạo **chủ shop đầu tiên** (khi DB chưa có owner). Sau đó tài khoản quản trị nằm trong collection `adminusers`, quản lý ở `/admin/staff` |
-| `SESSION_SECRET` | Khóa ký cookie phiên admin, khách và cookie OAuth state (≥ 32 ký tự) |
+| `SESSION_SECRET` | Khóa ký cookie phiên admin, khách và cookie OAuth state (≥ 32 ký tự). Cũng là gốc khóa mã hóa khóa 2FA trong DB: **đổi giá trị này thì mọi admin phải đặt lại 2 lớp** (`npm run admin:reset-2fa`) |
 | `APP_URL` | URL gốc của web, dùng tạo redirect URI cho Google (`<APP_URL>/auth/google/callback`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client của Google. Để trống thì nút đăng nhập Google bị tắt |
 | `STORAGE_PROVIDER` | Nơi lưu ảnh: `local` (hiện có). Sau thêm `cloudinary` |
@@ -181,6 +187,12 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 ## 8. Nhật ký phiên
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
+
+- **2026-12-04:** Trang Giới thiệu shop (quyết định ở mục 5). Phần chọn ảnh tách thành `components/admin/ImagePicker.tsx`, dùng chung cho form sản phẩm và form giới thiệu. E2E `about.mjs` 18/19: bài menu fail vì test đếm trước khi menu stream xong; kiểm lại có chờ thì pass. Test chạy server với `STORAGE_PROVIDER=local` để không đẩy ảnh test lên Cloudinary.
+
+- **2026-12-04:** Trang chính sách (quyết định ở mục 5): `components/shop/PolicyContent.tsx` hiển thị nội dung (hỗ trợ `**đậm**` và `[chữ](/đường-dẫn)`), khung liên hệ lấy từ Cài đặt, phí ship miễn phí lấy từ `freeShippingThreshold`. E2E `policies.mjs` 20/20. Câu "bọc chống sốc" là giả định, chờ chủ shop xác nhận.
+
+- **2026-12-04:** Bảo mật 2 lớp cho admin (quyết định ở mục 5). Trang mới `/admin/login/verify`, `/admin/login/setup`; trang Tài khoản có mục "Bảo mật 2 lớp" (số mã dự phòng còn lại, tạo bộ mới cần mã app); trang Nhân viên hiện trạng thái 2 lớp + nút "Đặt lại 2 lớp". E2E `twofa.mjs` 27/27, mã khớp bộ số liệu mẫu RFC 6238. Lưu ý test: trang đăng nhập sau khi đổi cookie bị Next tải lại, nên trang setup render lại cùng form để giữ mã dự phòng đang hiện. Các bộ E2E cũ đăng nhập admin bằng mật khẩu giờ cần thêm bước mã.
 
 - **2026-12-02:** SKU tự tạo từ số Mini GT (quyết định ở mục 5). Form admin: ô "Số Mini GT" + xem trước SKU, trùng thì có link tới sản phẩm đó. Tìm kiếm (admin + cửa hàng) gõ `512`/`mgt 512` ra mọi bản của mẫu đó. Seed giữ mã `MGT-DEMO-xx` (không phải số thật). E2E `sku.mjs` 20/20 (lần chạy sạch); detail/products lệch vài bài do DB local có 13 sản phẩm, `APP_URL` khác cổng test và ảnh Cloudinary, không liên quan. Docker Desktop nằm ở `%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`.
 

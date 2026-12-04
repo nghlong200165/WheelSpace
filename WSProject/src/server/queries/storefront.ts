@@ -13,7 +13,7 @@ import {
 } from "../services/products";
 import { CATALOG_PAGE_SIZE, type CatalogFilter } from "@/lib/schemas/catalog";
 import type { ProductDTO } from "@/lib/schemas/product";
-import { getSettings } from "../services/settings";
+import { getAbout, getSettings } from "../services/settings";
 
 // Cached storefront reads (Next-specific layer on top of the framework-agnostic services).
 // Admin Server Actions call updateTag() with the same tags, so edits show up immediately.
@@ -80,4 +80,12 @@ export async function getStoreSettings() {
   cacheTag(CACHE_TAGS.settings);
   cacheLife("hours");
   return getSettings();
+}
+
+// /about. Same tag as the settings: both live in the settings document.
+export async function getShopAbout() {
+  "use cache";
+  cacheTag(CACHE_TAGS.settings);
+  cacheLife("hours");
+  return getAbout();
 }

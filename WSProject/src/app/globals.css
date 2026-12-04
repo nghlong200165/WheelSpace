@@ -270,6 +270,25 @@ html:not(.hero-seen) [data-hero="streak"] {
   }
 }
 
+/* A parked car (decoration): wheels stay still. */
+.car-still .car-wheel {
+  animation: none;
+}
+
+/* Empty states: the car rolls in from the left and parks. */
+.car-park {
+  animation: car-park 1.3s var(--ease-out-expo) 0.15s both;
+}
+.car-park .car-wheel {
+  animation-iteration-count: 3;
+}
+@keyframes car-park {
+  from {
+    transform: translateX(-160px);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

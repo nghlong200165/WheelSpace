@@ -7,7 +7,9 @@ import { Pagination } from "@/components/shop/Pagination";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { ChatIcon, SearchIcon } from "@/components/shop/icons";
 import { BrandChips } from "@/components/shop/BrandChips";
-import { getBrandCounts, getCatalog, getStoreSettings } from "@/server/queries/storefront";
+import { EmptyState } from "@/components/shop/EmptyState";
+import { Suggestions } from "@/components/shop/NotFoundView";
+import { getBrandCounts, getCatalog, getNewArrivals, getStoreSettings } from "@/server/queries/storefront";
 import {
   CATALOG_PAGE_SIZE,
   SORTS,
@@ -56,6 +58,8 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
     // Counts ignore brand, sort and page, so they share one cache entry per set of other filters.
     getBrandCounts({ ...filter, brands: [], sort: "newest", page: 1 }),
   ]);
+  // Nothing matched: offer the newest products instead of a dead end.
+  const suggestions = items.length === 0 ? await getNewArrivals(4) : [];
   const { eyebrow, title } = heading(filter);
   const activeCount = activeFilterCount(filter);
   const from = total === 0 ? 0 : (page - 1) * CATALOG_PAGE_SIZE + 1;
@@ -148,12 +152,11 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col items-start gap-4 bg-surface px-7 py-12">
-                <p className="text-[15px]">Không tìm thấy mẫu phù hợp.</p>
-                <p className="text-sm leading-relaxed text-muted">
-                  Thử bỏ bớt bộ lọc, hoặc nhắn tin để chúng tôi kiểm tra nguồn hàng và nhận order mẫu bạn cần.
-                </p>
-                <div className="flex flex-wrap gap-3">
+              <>
+                <EmptyState
+                  title="Không tìm thấy mẫu phù hợp."
+                  text="Thử bỏ bớt bộ lọc, hoặc nhắn tin để chúng tôi kiểm tra nguồn hàng và nhận order mẫu bạn cần."
+                >
                   {activeCount > 0 && (
                     <Link href="/products" className="border border-ink px-5 py-3 text-[13px] tracking-[0.12em]">
                       XÓA BỘ LỌC
@@ -169,8 +172,9 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
                       <ChatIcon size={16} /> NHẮN TIN ĐỂ ORDER
                     </a>
                   )}
-                </div>
-              </div>
+                </EmptyState>
+                {suggestions.length > 0 && <Suggestions narrow title="Có thể bạn sẽ thích" products={suggestions} />}
+              </>
             )}
 
             <Pagination page={page} pageCount={pageCount} href={(p) => catalogHref(filter, { page: p })} />

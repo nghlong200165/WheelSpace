@@ -189,6 +189,11 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
 
+- **2026-12-04:** Làm đẹp thêm giao diện.
+  - Hero có hàng số liệu thật (mẫu có sẵn, số hãng). Trang chủ thêm mục "02 — Mua theo hãng xe" (ô ảnh, `getBrandShowcase`).
+  - Thẻ sản phẩm: rê chuột hiện ảnh thứ 2 (chỉ tải khi hover), dòng nhỏ ghi hãng · mã, nhãn LƯỚT/USED cạnh giá.
+  - Trang chi tiết: ảnh dính khi cuộn, mô tả chuyển vào cột phải.
+  - `EmptyState` (xe đậu) dùng cho giỏ trống, tìm không thấy, tài khoản trống. Trang 404 chung (`app/not-found.tsx`, `(shop)/not-found.tsx`) kèm 4 mẫu mới về.
 - **2026-12-04:** Chỉnh giao diện.
   - Trang chủ bỏ chữ "payOS" ở mục cam kết.
   - Thanh đầu trang trên điện thoại còn 2 hàng (logo + icon; menu cuộn ngang), cao từ khoảng 180px xuống 103px.

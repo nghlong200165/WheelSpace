@@ -10,6 +10,7 @@ import { formatVnd } from "@/lib/format";
 import type { ShippingFees } from "@/lib/shipping";
 import { productHref } from "@/lib/slug";
 import type { CartProductDTO } from "@/lib/schemas/product";
+import { EmptyState } from "./EmptyState";
 import { ArrowRightIcon, ChatIcon } from "./icons";
 import { QuantityInput } from "./QuantityInput";
 
@@ -68,12 +69,14 @@ export function CartView({ shippingFees, freeShippingThreshold, messengerUrl, co
 
   if (lines.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-5 border-t border-line pt-10">
-        <p className="text-[15px] text-muted">Giỏ hàng đang trống.</p>
-        <Link href="/products" className="bg-ink px-7 py-4 text-[13px] tracking-[0.12em] text-white hover:text-white">
-          XEM BỘ SƯU TẬP
+      <EmptyState title="Giỏ hàng đang trống." text="Chọn vài mẫu xe bạn thích, chúng sẽ nằm ở đây chờ bạn đặt hàng.">
+        <Link
+          href="/products"
+          className="btn-sweep inline-flex items-center gap-2.5 bg-ink px-7 py-4 text-[13px] tracking-[0.12em] text-white hover:text-white"
+        >
+          XEM BỘ SƯU TẬP <ArrowRightIcon size={16} />
         </Link>
-      </div>
+      </EmptyState>
     );
   }
 

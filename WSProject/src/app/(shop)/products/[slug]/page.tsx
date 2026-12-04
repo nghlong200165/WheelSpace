@@ -86,11 +86,12 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
       </Suspense>
 
       <section className="flex flex-col gap-10 pt-8 lg:flex-row lg:items-start lg:gap-16">
-        <div className="min-w-0 lg:flex-[1.15]">
+        {/* The gallery stays in view (below the sticky header) while the details scroll past. */}
+        <div className="min-w-0 lg:sticky lg:top-28 lg:flex-[1.15]">
           <ProductGallery images={product.images} name={product.name} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-7 lg:sticky lg:top-8 lg:flex-1">
+        <div className="flex min-w-0 flex-col gap-7 lg:flex-1">
           <div className="flex flex-col gap-3.5">
             <div className="flex flex-wrap gap-2">
               <RarityBadge rarity={product.rarity} />
@@ -127,15 +128,16 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
             <li>Thanh toán khi nhận hàng (COD) hoặc chuyển khoản qua mã QR.</li>
             <li>Hộp và blister được đóng gói chống móp nhiều lớp.</li>
           </ul>
+
+          {/* In the details column, so the gallery stays in view while the description is read. */}
+          {product.description && (
+            <section className="flex flex-col gap-4 border-t border-line pt-7">
+              <h2 className="text-xs font-medium tracking-eyebrow">MÔ TẢ</h2>
+              <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink/85">{product.description}</p>
+            </section>
+          )}
         </div>
       </section>
-
-      {product.description && (
-        <section className="flex max-w-3xl flex-col gap-4 pt-20">
-          <h2 className="text-xs font-medium tracking-eyebrow">MÔ TẢ</h2>
-          <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink/85">{product.description}</p>
-        </section>
-      )}
 
       {related.length > 0 && (
         <section className="flex flex-col gap-8 pt-24">

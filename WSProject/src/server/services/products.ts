@@ -238,6 +238,28 @@ export async function countProductsByBrand(filter: CatalogFilter): Promise<Recor
   return Object.fromEntries(rows.filter((r) => r._id).map((r) => [r._id, r.count]));
 }
 
+// Home "Mua theo hãng" tiles: brands with the most visible products, each with the cover of its
+// newest product that has a picture (empty when none has). "Khác" and unknown makers are left out.
+export async function listBrandShowcase(limit: number): Promise<{ brand: Brand; count: number; image: string }[]> {
+  await connectDb();
+  const rows = await Product.aggregate<{ _id: string; count: number; covers: (string | null)[] }>([
+    { $match: { isVisible: true } },
+    { $sort: { createdAt: -1 } },
+    {
+      $group: {
+        _id: "$brand",
+        count: { $sum: 1 },
+        covers: { $push: { $ifNull: [{ $arrayElemAt: ["$images", 0] }, null] } },
+      },
+    },
+  ]);
+  return rows
+    .filter((r) => isBrand(r._id ?? "") && r._id !== "Khác")
+    .sort((a, b) => b.count - a.count || a._id.localeCompare(b._id))
+    .slice(0, limit)
+    .map((r) => ({ brand: r._id as Brand, count: r.count, image: r.covers.find((c) => c) ?? "" }));
+}
+
 // Storefront: visible products for the given ids, in the same order (e.g. a wishlist).
 export async function listVisibleProductsByIds(ids: string[]): Promise<ProductDTO[]> {
   const valid = ids.filter((id) => isValidObjectId(id));

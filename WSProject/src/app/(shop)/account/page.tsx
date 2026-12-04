@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AddressForm } from "@/components/shop/AddressForm";
+import { EmptyState } from "@/components/shop/EmptyState";
 import { PasswordForm } from "@/components/shop/PasswordForm";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { WishlistButton } from "@/components/shop/WishlistButton";
@@ -90,7 +91,11 @@ async function AccountContent() {
             <p className="text-sm text-muted">Các đơn bạn đặt khi đã đăng nhập sẽ hiện ở đây.</p>
           </div>
           {orders.length === 0 ? (
-            <p className="bg-surface px-7 py-10 text-sm text-muted">Bạn chưa có đơn hàng nào.</p>
+            <EmptyState title="Bạn chưa có đơn hàng nào." text="Đơn bạn đặt khi đã đăng nhập sẽ hiện ở đây, kèm trạng thái giao hàng.">
+              <Link href="/products" className="border border-ink px-5 py-3 text-[13px] tracking-[0.12em]">
+                XEM BỘ SƯU TẬP
+              </Link>
+            </EmptyState>
           ) : (
             <ul className="flex flex-col bg-surface">
               {orders.map((o) => (
@@ -123,9 +128,7 @@ async function AccountContent() {
           <p className="text-sm text-muted">Mẫu bạn đã lưu. Mẫu hết hàng có thể nhắn tin để order.</p>
         </div>
         {wishlist.length === 0 ? (
-          <p className="bg-surface px-7 py-10 text-sm text-muted">
-            Chưa có mẫu nào. Bấm biểu tượng trái tim ở trang sản phẩm để lưu.
-          </p>
+          <EmptyState title="Chưa có mẫu nào." text="Bấm biểu tượng trái tim ở trang sản phẩm để lưu lại mẫu bạn thích." />
         ) : (
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
             {wishlist.map((p) => (

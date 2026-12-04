@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BrandMarquee } from "@/components/home/BrandMarquee";
+import { BrandTiles } from "@/components/home/BrandTiles";
 import { GiantType } from "@/components/home/GiantType";
 import { ProductRail, RailItem } from "@/components/home/ProductRail";
 import { HeroSeen } from "@/components/motion/HeroSeen";
@@ -12,6 +13,7 @@ import { ArrowRightIcon, ChatIcon } from "@/components/shop/icons";
 import {
   getBannerProducts,
   getBrandCounts,
+  getBrandShowcase,
   getNewArrivals,
   getRareProducts,
   getStoreSettings,
@@ -32,15 +34,24 @@ const ORDER_STEPS = ["Gửi mã hoặc ảnh mẫu xe", "Nhận báo giá và th
 const stagger = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 export default async function HomePage() {
-  const [bannerProducts, newArrivals, rareProducts, brandCounts, settings] = await Promise.all([
+  const [bannerProducts, newArrivals, rareProducts, brandCounts, inStockCounts, brandTiles, settings] = await Promise.all([
     getBannerProducts(6),
     getNewArrivals(8),
     getRareProducts(3),
     getBrandCounts(parseCatalogParams({})),
+    getBrandCounts(parseCatalogParams({ stock: "in" })),
+    getBrandShowcase(8),
     getStoreSettings(),
   ]);
   const slides: HeroSlide[] = bannerProducts.map((p) => ({ id: p.id, name: p.name, code: p.code, image: p.images[0] }));
   const brands = BRANDS.filter((b) => b !== "Khác" && brandCounts[b]);
+  const inStock = Object.values(inStockCounts).reduce((sum, n) => sum + n, 0);
+  // Real numbers only: a figure that is still zero is left out rather than shown as "0".
+  const heroStats = [
+    { value: String(inStock), label: "mẫu có sẵn", show: inStock > 0 },
+    { value: String(brands.length), label: "hãng xe", show: brands.length > 0 },
+    { value: "100%", label: "ảnh chụp thật", show: true },
+  ].filter((s) => s.show);
 
   return (
     <>
@@ -77,6 +88,14 @@ export default async function HomePage() {
               CHASE &amp; LIMITED
             </Link>
           </div>
+          <dl data-hero="fade" style={stagger(4)} className="grid grid-cols-3 gap-x-4 border-t border-line pt-6 sm:flex sm:gap-x-10">
+            {heroStats.map((s) => (
+              <div key={s.label} className="flex flex-col-reverse justify-end gap-1">
+                <dt className="text-label tracking-eyebrow text-muted uppercase">{s.label}</dt>
+                <dd className="text-[28px] leading-none font-extralight tracking-tight tabular-nums">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <div data-hero="frame" className="relative aspect-16/10 flex-[1_1_560px] overflow-hidden bg-placeholder">
           {slides.length > 0 ? (
@@ -117,13 +136,16 @@ export default async function HomePage() {
         </ProductRail>
       )}
 
+      {/* Shop by brand: only worth a section with a choice of at least two. */}
+      {brandTiles.length >= 2 && <BrandTiles eyebrow="02 — THEO HÃNG" tiles={brandTiles} />}
+
       {/* Chase & Limited */}
       {rareProducts.length > 0 && (
         <Spotlight className="mt-32 bg-[#0d0d0d] text-white">
           <div className="relative mx-auto flex max-w-7xl flex-col gap-12 px-4 py-28 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-8">
               <div data-reveal className="flex flex-col gap-3">
-                <span className="text-[13px] tracking-[0.14em] text-[#ff5a64] tabular-nums">02 — CHASE &amp; LIMITED</span>
+                <span className="text-[13px] tracking-[0.14em] text-[#ff5a64] tabular-nums">03 — CHASE &amp; LIMITED</span>
                 <h2 className="text-[clamp(32px,4.4vw,56px)] leading-[1.05] font-extralight tracking-tight">
                   Số lượng có hạn.
                   <br />
@@ -193,7 +215,7 @@ export default async function HomePage() {
       <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pt-30 sm:px-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col items-start">
           <span data-reveal className="text-[13px] tracking-[0.14em] text-accent tabular-nums">
-            03 — NHẬN ORDER
+            04 — NHẬN ORDER
           </span>
           <h2 data-reveal style={stagger(1)} className="mt-4 text-[clamp(34px,5vw,64px)] leading-[1.05] font-extralight tracking-tight">
             Chưa thấy mẫu

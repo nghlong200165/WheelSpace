@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { CACHE_TAGS } from "../cache-tags";
 import {
   countProductsByBrand,
+  listBrandShowcase,
   getVisibleProductBySlug,
   listBannerProducts,
   listNewArrivals,
@@ -52,6 +53,13 @@ export async function getBrandCounts(filter: CatalogFilter) {
   cacheTag(CACHE_TAGS.products);
   cacheLife("hours");
   return countProductsByBrand(filter);
+}
+
+export async function getBrandShowcase(limit = 8) {
+  "use cache";
+  cacheTag(CACHE_TAGS.products);
+  cacheLife("hours");
+  return listBrandShowcase(limit);
 }
 
 export async function getProductBySlug(slug: string) {

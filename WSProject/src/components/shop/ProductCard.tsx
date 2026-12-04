@@ -23,7 +23,7 @@ export function RarityBadge({ rarity }: { rarity: ProductDTO["rarity"] }) {
 // (and fits inside the grid gap) so cards line up as if there were none.
 // `index` staggers the scroll-in animation within a row.
 export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO; sizes: string; index?: number }) {
-  const cover = product.images[0];
+  const [cover, second] = product.images;
   return (
     <div
       data-card
@@ -44,6 +44,19 @@ export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO
           ) : (
             <SpecPlate code={product.code} brand={product.brand} />
           )}
+          {/* Second photo fades in on hover. display:none until then, so the lazy image is only
+              downloaded by visitors who hover (never on touch screens). */}
+          {second && (
+            <div className="absolute inset-0 hidden opacity-0 transition-[display,opacity] transition-discrete duration-500 group-hover/card:block group-hover/card:opacity-100 starting:group-hover/card:opacity-0 motion-reduce:transition-none">
+              <Image
+                src={second}
+                alt=""
+                fill
+                sizes={sizes}
+                className="object-cover transition-transform duration-1100 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/card:scale-[1.07]"
+              />
+            </div>
+          )}
           {/* Badges stacked top left (the bottom of a photo-less card holds the model code). Phone cards
               are too short for two badges, so there "Hết hàng" moves next to the price instead. */}
           <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5 sm:top-3 sm:left-3">
@@ -58,12 +71,18 @@ export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO
         </div>
         {/* Explicit ink: the global red link hover would otherwise tint the text. */}
         <div className="flex flex-col gap-1.5 text-ink">
-          <span className="text-label tracking-[0.14em] text-muted">
-            {product.code} · {CONDITION_LABELS[product.condition]}
+          <span className="truncate text-label tracking-[0.14em] text-muted">
+            <span className="text-ink">{product.brand.toUpperCase()}</span> · {product.code}
           </span>
           <span className="text-[15px] leading-snug font-medium">{product.name}</span>
+          {/* "New" is the norm, so only Lướt / Used are called out. */}
           <span className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
             {formatVnd(product.price)}
+            {product.condition !== "new" && (
+              <span className="border border-line px-1.5 text-tag tracking-eyebrow text-muted">
+                {CONDITION_LABELS[product.condition].toUpperCase()}
+              </span>
+            )}
             {product.stock === 0 && <span className="text-label text-accent sm:hidden">Hết hàng</span>}
           </span>
         </div>

@@ -9,7 +9,7 @@ import type { AdminDTO, AdminRole, StaffInput } from "@/lib/schemas/admin";
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
 
-type LeanAdmin = AdminUserDoc & { _id: Types.ObjectId; createdAt: Date };
+export type LeanAdmin = AdminUserDoc & { _id: Types.ObjectId; createdAt: Date };
 
 // The session layer also needs the version to compare with the cookie.
 export type AdminSessionInfo = AdminDTO & { sessionVersion: number };
@@ -23,6 +23,7 @@ function toDTO(doc: LeanAdmin, now = new Date()): AdminSessionInfo {
     isActive: doc.isActive ?? true,
     mustChangePassword: doc.mustChangePassword ?? false,
     locked: !!doc.lockedUntil && doc.lockedUntil > now,
+    twoFactorEnabled: !!doc.totpSecret,
     lastLoginAt: doc.lastLoginAt ? doc.lastLoginAt.toISOString() : null,
     createdAt: doc.createdAt.toISOString(),
     sessionVersion: doc.sessionVersion ?? 0,
@@ -39,6 +40,29 @@ export async function getAdminById(id: string): Promise<AdminSessionInfo | null>
 // Same message for an unknown email and a wrong password, so emails can't be probed.
 const WRONG = "Email hoặc mật khẩu không đúng.";
 
+export function assertNotLocked(doc: LeanAdmin, now: Date) {
+  if (doc.lockedUntil && doc.lockedUntil > now) {
+    const minutes = Math.ceil((doc.lockedUntil.getTime() - now.getTime()) / 60000);
+    throw new ServiceError(`Tài khoản tạm khóa do nhập sai nhiều lần. Thử lại sau ${minutes} phút.`);
+  }
+}
+
+// Wrong passwords and wrong 2FA codes share one counter: 5 misses lock the account for 15 minutes.
+// Throws `wrongMessage` (or the lock message on the 5th miss).
+export async function failAttempt(doc: LeanAdmin, now: Date, wrongMessage: string, field?: string): Promise<never> {
+  const failed = (doc.failedLoginCount ?? 0) + 1;
+  const locked = failed >= MAX_FAILED_LOGINS;
+  await AdminUser.updateOne(
+    { _id: doc._id },
+    locked
+      ? { $set: { failedLoginCount: 0, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60000) } }
+      : { $set: { failedLoginCount: failed } },
+  );
+  if (locked) throw new ServiceError(`Nhập sai ${MAX_FAILED_LOGINS} lần, tài khoản tạm khóa ${LOCK_MINUTES} phút.`);
+  throw new ServiceError(wrongMessage, field);
+}
+
+// Checks the password only. The caller still has to pass 2FA before starting a session.
 export async function loginAdmin(email: string, password: string, now = new Date()): Promise<AdminSessionInfo> {
   await connectDb();
   const doc = await AdminUser.findOne({ email: email.trim().toLowerCase() }).lean<LeanAdmin>();
@@ -47,27 +71,15 @@ export async function loginAdmin(email: string, password: string, now = new Date
     await verifyPassword(password, "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAA");
     throw new ServiceError(WRONG);
   }
-  if (doc.lockedUntil && doc.lockedUntil > now) {
-    const minutes = Math.ceil((doc.lockedUntil.getTime() - now.getTime()) / 60000);
-    throw new ServiceError(`Tài khoản tạm khóa do nhập sai nhiều lần. Thử lại sau ${minutes} phút.`);
-  }
-  if (!(await verifyPassword(password, doc.passwordHash))) {
-    const failed = (doc.failedLoginCount ?? 0) + 1;
-    const locked = failed >= MAX_FAILED_LOGINS;
-    await AdminUser.updateOne(
-      { _id: doc._id },
-      locked
-        ? { $set: { failedLoginCount: 0, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60000) } }
-        : { $set: { failedLoginCount: failed } },
-    );
-    throw new ServiceError(
-      locked ? `Nhập sai ${MAX_FAILED_LOGINS} lần, tài khoản tạm khóa ${LOCK_MINUTES} phút.` : WRONG,
-    );
-  }
+  assertNotLocked(doc, now);
+  if (!(await verifyPassword(password, doc.passwordHash))) return failAttempt(doc, now, WRONG);
   if (!doc.isActive) throw new ServiceError("Tài khoản này đã bị khóa. Liên hệ chủ shop.");
-
-  await AdminUser.updateOne({ _id: doc._id }, { $set: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: now } });
   return toDTO(doc, now);
+}
+
+// After the 2FA step succeeded.
+export async function markAdminLoggedIn(id: string, now = new Date()): Promise<void> {
+  await AdminUser.updateOne({ _id: id }, { $set: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: now } });
 }
 
 export async function listAdmins(): Promise<AdminDTO[]> {
@@ -102,7 +114,7 @@ async function assertNotLastOwner(id: string) {
   }
 }
 
-function assertNotSelf(id: string, actorId: string) {
+export function assertNotSelf(id: string, actorId: string) {
   if (id === actorId) throw new ServiceError("Không thể tự đổi cấp hoặc tự khóa tài khoản của mình.");
 }
 

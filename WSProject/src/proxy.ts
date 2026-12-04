@@ -8,7 +8,8 @@ export function proxy(request: NextRequest) {
   const secret = process.env.SESSION_SECRET;
 
   if (pathname.startsWith("/admin")) {
-    if (pathname === "/admin/login") return NextResponse.next();
+    // Sign-in pages, including the 2FA steps (/admin/login/verify, /admin/login/setup), check their own cookie.
+    if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) return NextResponse.next();
     const token = request.cookies.get(SESSION_COOKIE)?.value;
     if (token && secret && verifyAdminToken(token, secret)) return NextResponse.next();
     return redirectToLogin(request, "/admin/login", pathname + search);

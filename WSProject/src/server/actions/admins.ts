@@ -11,12 +11,14 @@ import {
   setAdminActive,
   setAdminRole,
 } from "../services/admins";
+import { regenerateRecoveryCodes, resetTwoFactor } from "../services/admin-two-factor";
 import { failedForm, invalidForm, text } from "./form-helpers";
 import {
   ADMIN_ROLES,
   adminNameSchema,
   adminPasswordChangeSchema,
   staffInputSchema,
+  twoFactorCodeSchema,
   type AdminRole,
 } from "@/lib/schemas/admin";
 import type { FormState } from "@/lib/form-state";
@@ -76,7 +78,32 @@ export async function resetStaffPasswordAction(id: string): Promise<TempPassword
   }
 }
 
+// Lost phone and recovery codes: 2FA off, signed out; the next login sets it up again.
+export async function resetStaffTwoFactorAction(id: string): Promise<FormState> {
+  const actor = await requireAdmin({ role: "owner" });
+  try {
+    await resetTwoFactor(id, actor.id);
+    revalidatePath("/admin/staff");
+    return { ok: true };
+  } catch (err) {
+    return failedForm(err);
+  }
+}
+
 // --- Every admin: own account
+
+export type RecoveryCodesState = FormState & { recoveryCodes?: string[] };
+
+export async function regenerateRecoveryCodesAction(_prev: RecoveryCodesState, formData: FormData): Promise<RecoveryCodesState> {
+  const me = await requireAdmin({ allowPasswordChange: true });
+  const parsed = twoFactorCodeSchema.safeParse({ code: text(formData, "code") });
+  if (!parsed.success) return invalidForm(parsed.error);
+  try {
+    return { ok: true, recoveryCodes: await regenerateRecoveryCodes(me.id, parsed.data.code) };
+  } catch (err) {
+    return failedForm(err);
+  }
+}
 
 export async function renameSelfAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const me = await requireAdmin({ allowPasswordChange: true });

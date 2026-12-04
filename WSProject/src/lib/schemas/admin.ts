@@ -31,6 +31,15 @@ export const adminPasswordChangeSchema = z
   .refine((v) => v.newPassword === v.confirmPassword, { path: ["confirmPassword"], message: "Mật khẩu nhập lại không khớp" })
   .refine((v) => v.newPassword !== v.currentPassword, { path: ["newPassword"], message: "Mật khẩu mới phải khác mật khẩu hiện tại" });
 
+// 6-digit app code, or a recovery code ("abcd-efgh") at login.
+export const twoFactorCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\s/g, ""))
+    .pipe(z.string().min(1, "Nhập mã").max(20, "Mã không hợp lệ")),
+});
+
 export type AdminDTO = {
   id: string;
   email: string;
@@ -39,6 +48,7 @@ export type AdminDTO = {
   isActive: boolean;
   mustChangePassword: boolean;
   locked: boolean;
+  twoFactorEnabled: boolean;
   lastLoginAt: string | null;
   createdAt: string;
 };

@@ -13,11 +13,13 @@
     "db:seed": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
     "check:oauth": "node --conditions=react-server --import tsx scripts/check-google-oauth.ts",
     "check:accounts": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/check-accounts.ts",
-    "check:telegram": "node --env-file-if-exists=.env.local --import tsx scripts/check-telegram.ts"
+    "admin:reset-2fa": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/reset-2fa.ts",
+    "check:telegram":"node --env-file-if-exists=.env.local --import tsx scripts/check-telegram.ts"
   },
   "dependencies": {
     "mongoose": "^9.13.1",
     "next": "16.4.6",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
@@ -26,6 +28,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

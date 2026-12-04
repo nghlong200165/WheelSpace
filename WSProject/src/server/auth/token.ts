@@ -51,7 +51,24 @@ export function verifyAdminToken(token: string, secret: string, now = Date.now()
     : null;
 }
 
-// Customer session. sv = the user's sessionVersion when the token was issued; bumping it
+// Between the password and the 2FA code: proves the password was right, for a few minutes only.
+// Not a session: nothing in the admin area accepts it.
+export const TWO_FACTOR_COOKIE = "ws_admin_2fa";
+export const TWO_FACTOR_MAX_AGE_SECONDS = 10 * 60;
+type TwoFactorPayload = { kind: "admin-2fa"; uid: string; sv: number };
+
+export function createTwoFactorToken(adminId: string, sessionVersion: number, secret: string, now = Date.now()): string {
+  return signToken<TwoFactorPayload>({ kind: "admin-2fa", uid: adminId, sv: sessionVersion }, TWO_FACTOR_MAX_AGE_SECONDS, secret, now);
+}
+
+export function verifyTwoFactorToken(token: string, secret: string, now = Date.now()): { uid: string; sv: number } | null {
+  const payload = verifyToken<TwoFactorPayload>(token, secret, now);
+  return payload?.kind === "admin-2fa" && typeof payload.uid === "string" && typeof payload.sv === "number"
+    ? { uid: payload.uid, sv: payload.sv }
+    : null;
+}
+
+// Customer session. sv =the user's sessionVersion when the token was issued; bumping it
 // in the database (password change/reset) invalidates every older token.
 type CustomerPayload = { kind: "customer"; uid: string; sv: number };
 

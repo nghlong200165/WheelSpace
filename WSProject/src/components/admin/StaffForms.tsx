@@ -4,6 +4,7 @@ import { startTransition, useActionState, useState, useTransition, type FormEven
 import {
   createStaffAction,
   resetStaffPasswordAction,
+  resetStaffTwoFactorAction,
   setStaffActiveAction,
   setStaffRoleAction,
   type TempPasswordState,
@@ -124,6 +125,24 @@ export function StaffRowActions({ admin, isSelf }: { admin: AdminDTO; isSelf: bo
         >
           Cấp mật khẩu tạm
         </button>
+        {admin.twoFactorEnabled && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              if (
+                confirm(
+                  `Đặt lại bảo mật 2 lớp cho "${admin.name}"? Dùng khi người này mất điện thoại và hết mã dự phòng. Người này bị đăng xuất và lần đăng nhập tới phải quét mã QR mới.`,
+                )
+              ) {
+                run(() => resetStaffTwoFactorAction(admin.id));
+              }
+            }}
+            className="cursor-pointer underline disabled:opacity-50"
+          >
+            Đặt lại 2 lớp
+          </button>
+        )}
       </div>
       {error && <span className="text-xs text-accent">{error}</span>}
       {temp && (

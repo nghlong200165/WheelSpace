@@ -18,6 +18,14 @@ const adminUserSchema = new Schema(
     failedLoginCount: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
+    // Two-step login (required for every account). Keys are encrypted (auth/secret-box.ts).
+    // totpSecret set = 2FA on. totpPendingSecret = QR shown, waiting for the first code.
+    totpSecret: { type: String, default: null },
+    totpPendingSecret: { type: String, default: null },
+    // Last 30-second step accepted, so the same code can't be used twice.
+    totpLastStep: { type: Number, default: -1 },
+    // SHA-256 of the unused one-time recovery codes.
+    recoveryCodes: { type: [String], default: [] },
   },
   { timestamps: true },
 );

@@ -18,7 +18,7 @@ export default async function AdminStaffPage() {
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[28px] font-normal">Nhân viên</h1>
         <span className="text-[13px] text-muted">
-          Chủ shop: toàn quyền. Nhân viên: chỉ sản phẩm và đơn hàng (không xem cài đặt, khách hàng, nhân viên).
+          Chủ shop: toàn quyền. Nhân viên: chỉ sản phẩm và đơn hàng (không xem cài đặt, giới thiệu shop, khách hàng, nhân viên).
         </span>
       </div>
 
@@ -50,12 +50,17 @@ export default async function AdminStaffPage() {
                 </td>
                 <td className="border-b border-line-soft px-3 py-3.5">{ADMIN_ROLE_LABELS[a.role]}</td>
                 <td className="border-b border-line-soft px-3 py-3.5">
-                  {!a.isActive ? "Đã khóa" : a.locked ? "Tạm khóa (nhập sai)" : a.mustChangePassword ? "Chờ đổi mật khẩu" : "Hoạt động"}
+                  <div className="flex flex-col gap-0.5">
+                    <span>
+                      {!a.isActive ? "Đã khóa" : a.locked ? "Tạm khóa (nhập sai)" : a.mustChangePassword ? "Chờ đổi mật khẩu" : "Hoạt động"}
+                    </span>
+                    <span className="text-xs text-muted">{a.twoFactorEnabled ? "2 lớp: đã bật" : "2 lớp: bật ở lần đăng nhập tới"}</span>
+                  </div>
                 </td>
                 <td className="border-b border-line-soft px-3 py-3.5">{a.lastLoginAt ? dateFormat.format(new Date(a.lastLoginAt)) : "—"}</td>
                 <td className="border-b border-line-soft px-5 py-3.5 text-right">
                   {/* key: re-sync the uncontrolled role select after a server refresh */}
-                  <StaffRowActions key={`${a.role}-${a.isActive}`} admin={a} isSelf={a.id === me.id} />
+                  <StaffRowActions key={`${a.role}-${a.isActive}-${a.twoFactorEnabled}`} admin={a} isSelf={a.id === me.id} />
                 </td>
               </tr>
             ))}

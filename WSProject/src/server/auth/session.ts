@@ -5,7 +5,16 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { sessionSecret } from "../env";
 import { getAdminById, type AdminSessionInfo } from "../services/admins";
-import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, createAdminToken, verifyAdminToken } from "./token";
+import {
+  SESSION_COOKIE,
+  SESSION_MAX_AGE_SECONDS,
+  TWO_FACTOR_COOKIE,
+  TWO_FACTOR_MAX_AGE_SECONDS,
+  createAdminToken,
+  createTwoFactorToken,
+  verifyAdminToken,
+  verifyTwoFactorToken,
+} from "./token";
 import type { AdminRole } from "@/lib/schemas/admin";
 
 export async function startAdminSession(adminId: string, sessionVersion: number): Promise<void> {
@@ -22,8 +31,37 @@ export async function endAdminSession(): Promise<void> {
   (await cookies()).delete(SESSION_COOKIE);
 }
 
+// --- Between the password and the 2FA code
+
+export async function startTwoFactorStep(adminId: string, sessionVersion: number): Promise<void> {
+  (await cookies()).set(TWO_FACTOR_COOKIE, createTwoFactorToken(adminId, sessionVersion, sessionSecret()), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/admin",
+    maxAge: TWO_FACTOR_MAX_AGE_SECONDS,
+  });
+}
+
+export async function endTwoFactorStep(): Promise<void> {
+  (await cookies()).delete({ name: TWO_FACTOR_COOKIE, path: "/admin" });
+}
+
+// The account whose password was just accepted, or null (no cookie, expired, or the account changed since).
+export async function getTwoFactorAdmin(): Promise<AdminSessionInfo | null> {
+  const token = (await cookies()).get(TWO_FACTOR_COOKIE)?.value;
+  await connection();
+  const step = token ? verifyTwoFactorToken(token, sessionSecret()) : null;
+  if (!step) return null;
+  const admin = await getAdminById(step.uid);
+  if (!admin || !admin.isActive || admin.sessionVersion !== step.sv) return null;
+  return admin;
+}
+
 // The signed-in staff member, or null. Checked against the database on every request, so a
 // deactivated account, a role change or a password change takes effect immediately.
+// Accounts without 2FA have no valid session: sessions from before 2FA became required end here,
+// and the next login goes through the setup.
 // cache(): pages, the nav and actions in one request share a single lookup.
 export const getCurrentAdmin = cache(async (): Promise<AdminSessionInfo | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
@@ -32,7 +70,7 @@ export const getCurrentAdmin = cache(async (): Promise<AdminSessionInfo | null> 
   const session = token ? verifyAdminToken(token, sessionSecret()) : null;
   if (!session) return null;
   const admin = await getAdminById(session.uid);
-  if (!admin || !admin.isActive || admin.sessionVersion !== session.sv) return null;
+  if (!admin || !admin.isActive || admin.sessionVersion !== session.sv || !admin.twoFactorEnabled) return null;
   return admin;
 });
 

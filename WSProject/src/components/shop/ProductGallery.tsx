@@ -60,7 +60,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
           <>
             <GalleryArrow side="left" onClick={() => go(-1)} />
             <GalleryArrow side="right" onClick={() => go(1)} />
-            <span className="absolute right-3 bottom-3 bg-surface/90 px-2.5 py-1 text-[11px] tracking-wider">
+            <span className="absolute right-3 bottom-3 bg-surface/90 px-2.5 py-1 text-label tracking-wider">
               {index + 1} / {count}
             </span>
           </>

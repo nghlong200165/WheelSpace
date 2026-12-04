@@ -244,7 +244,7 @@ function CartRow({
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-start justify-between gap-4">
           <div className={`flex min-w-0 flex-col gap-1 ${buyable ? "" : "text-muted"}`}>
-            <span className="text-[11px] tracking-[0.14em] text-muted">
+            <span className="text-label tracking-[0.14em] text-muted">
               {product.code} · {product.brand.toUpperCase()}
             </span>
             {product.available ? (

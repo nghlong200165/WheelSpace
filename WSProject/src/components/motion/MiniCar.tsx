@@ -28,9 +28,12 @@ export function MiniCar({ className = "" }: { className?: string }) {
 export function RoadLoader({ delay = 0 }: { delay?: number }) {
   return (
     <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#ecebe6]">
-      <span className="road-dash absolute inset-x-0 bottom-[30%] h-0.5" />
-      <span className="car-drive absolute bottom-[calc(30%+1px)] w-13 text-[#8d897f]" style={{ animationDelay: `${delay}s` }}>
-        <MiniCar className="block w-full" />
+      <span className="road-dash absolute -right-6.5 bottom-[30%] left-0 h-0.5" />
+      {/* Full-width track moved by .car-drive; the car sits at its left edge. */}
+      <span className="car-drive absolute inset-x-0 bottom-[calc(30%+1px)]" style={{ animationDelay: `${delay}s` }}>
+        <span className="block w-13 text-[#8d897f]">
+          <MiniCar className="block w-full" />
+        </span>
       </span>
     </div>
   );

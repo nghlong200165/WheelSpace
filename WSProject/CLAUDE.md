@@ -189,6 +189,23 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
 
+- **2026-12-04:** Chỉnh giao diện.
+  - Trang chủ bỏ chữ "payOS" ở mục cam kết.
+  - Thanh đầu trang trên điện thoại còn 2 hàng (logo + icon; menu cuộn ngang), cao từ khoảng 180px xuống 103px.
+  - Chân trang điện thoại xếp lưới 2 cột.
+  - Banner ẩn nút ‹ › trên điện thoại (che xe; vẫn vuốt và bấm chấm được).
+  - Thẻ sản phẩm: nhãn độ hiếm và "Hết hàng" chồng ở góc trái từ 640px trở lên; trên điện thoại "Hết hàng" nằm cạnh giá.
+  - Bước 02 "Nhận order" bị ẩn trong ảnh chụp chỉ là do script chụp, cuộn thật vẫn hiện đủ.
+  - Chưa làm (chủ dự án chưa chọn): ảnh dính khi cuộn ở trang chi tiết, 3 ô cam kết trải đủ bề ngang. Ở 320px thanh đầu trang vẫn 3 hàng.
+
+- **2026-12-04:** Hiệu năng (Lighthouse mobile trên web thật: chủ 95, danh sách 92, chi tiết 73, chính sách 99). Sửa:
+  - Xe chạy ở khung tải chỉ animate `transform` (trước dùng `left` và `background-position`, tốn khoảng 2s tính bố cục ở trang chi tiết).
+  - Khung tải trang chi tiết cao tối thiểu 1 màn hình (chân trang không bị đẩy, CLS).
+  - Nút lọc hãng dùng `aria-current` thay `aria-pressed`.
+  - Chữ nhỏ ở cửa hàng dùng `text-label` (12px điện thoại / 11px) và `text-tag` (11/10px) khai báo trong `globals.css`; SpecPlate giữ 10px.
+
+  Đo bản build trên máy: chi tiết TBT 84 xuống 44–72ms, style/layout 395 xuống 255–285ms; danh sách truy cập 94 lên 100, chuẩn web 96 lên 100, chữ đọc được 58% lên 90%. Lưu ý: ảnh lưu `local` không được nén (PNG 1MB) nên điểm đo trên máy dao động; web thật dùng Cloudinary. Đo lại web thật sau khi deploy.
+
 - **2026-12-04:** Thống kê doanh thu (quyết định ở mục 5): `services/stats.ts` (aggregate MongoDB), `components/admin/RevenueChart.tsx` (cột một màu, tooltip, dạng bảng). Kiểm tra phép tính bằng cách chèn 6 đơn đã biết và so chênh lệch: 17/17. E2E `stats.mjs` 14/14.
 
 - **2026-12-04:** Trang Giới thiệu shop (quyết định ở mục 5). Phần chọn ảnh tách thành `components/admin/ImagePicker.tsx`, dùng chung cho form sản phẩm và form giới thiệu. E2E `about.mjs` 18/19: bài menu fail vì test đếm trước khi menu stream xong; kiểm lại có chờ thì pass. Test chạy server với `STORAGE_PROVIDER=local` để không đẩy ảnh test lên Cloudinary.

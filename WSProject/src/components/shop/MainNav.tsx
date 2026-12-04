@@ -18,7 +18,8 @@ export function MainNav() {
     <nav
       aria-label="Điều hướng chính"
       onMouseLeave={() => setVisible(false)}
-      className="relative order-3 flex w-full flex-wrap gap-x-5 gap-y-2 text-xs tracking-eyebrow sm:order-none sm:w-auto sm:gap-x-8"
+      // Phones: one row that scrolls sideways if it doesn't fit, edge to edge (no scrollbar).
+      className="relative order-3 -mx-4 flex w-[calc(100%+2rem)] gap-x-5 overflow-x-auto px-4 text-xs tracking-eyebrow whitespace-nowrap [scrollbar-width:none] sm:order-none sm:mx-0 sm:w-auto sm:gap-x-8 sm:overflow-visible sm:px-0"
     >
       {LINKS.map((link) => (
         <Link
@@ -28,7 +29,7 @@ export function MainNav() {
             setInk({ left: e.currentTarget.offsetLeft, width: e.currentTarget.offsetWidth });
             setVisible(true);
           }}
-          className="py-2"
+          className="shrink-0 py-3 sm:py-2"
         >
           {link.label}
         </Link>

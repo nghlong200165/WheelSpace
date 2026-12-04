@@ -104,18 +104,19 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         {/* Soft gradient so the caption stays readable on light photos. */}
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-black/45 to-transparent" />
         <span className="absolute bottom-5 left-5 flex flex-col gap-1 text-white sm:bottom-6 sm:left-6">
-          <span className="text-[11px] tracking-eyebrow text-white/80">{current.code}</span>
+          <span className="text-label tracking-eyebrow text-white/80">{current.code}</span>
           <span className="text-sm font-medium sm:text-base">{current.name}</span>
         </span>
       </Link>
 
       {count > 1 && (
         <>
+          {/* Arrows from 640px up only: on phones they would cover the car; swipe and the dots remain. */}
           <button
             type="button"
             onClick={() => go(-1)}
             aria-label="Ảnh trước"
-            className="absolute top-1/2 left-3 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center bg-surface/85 text-ink opacity-100 transition-opacity hover:bg-surface sm:opacity-0 sm:group-hover/hero:opacity-100 sm:focus-visible:opacity-100"
+            className="absolute top-1/2 left-3 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center bg-surface/85 text-ink transition-opacity hover:bg-surface sm:flex sm:opacity-0 sm:group-hover/hero:opacity-100 sm:focus-visible:opacity-100"
           >
             <Chevron direction="left" />
           </button>
@@ -123,7 +124,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             type="button"
             onClick={() => go(1)}
             aria-label="Ảnh tiếp theo"
-            className="absolute top-1/2 right-3 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center bg-surface/85 text-ink opacity-100 transition-opacity hover:bg-surface sm:opacity-0 sm:group-hover/hero:opacity-100 sm:focus-visible:opacity-100"
+            className="absolute top-1/2 right-3 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center bg-surface/85 text-ink transition-opacity hover:bg-surface sm:flex sm:opacity-0 sm:group-hover/hero:opacity-100 sm:focus-visible:opacity-100"
           >
             <Chevron direction="right" />
           </button>

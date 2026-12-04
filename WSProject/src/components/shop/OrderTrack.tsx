@@ -51,13 +51,13 @@ export function OrderTrack({ order }: { order: OrderLookupDTO }) {
           return (
             <li key={step} className="flex flex-col gap-1">
               <span
-                className={`text-[11px] tracking-[0.08em] sm:text-xs ${
+                className={`text-xs tracking-[0.08em] ${
                   i === current && !cancelled ? "font-medium text-accent" : done ? "text-ink" : "text-muted"
                 }`}
               >
                 {ORDER_STATUS_LABELS[step]}
               </span>
-              <span className="text-[11px] text-muted tabular-nums">{done && at ? formatOrderTime(at) : "—"}</span>
+              <span className="text-label text-muted tabular-nums">{done && at ? formatOrderTime(at) : "—"}</span>
             </li>
           );
         })}

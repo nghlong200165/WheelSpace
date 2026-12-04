@@ -98,7 +98,7 @@ export default async function AboutPage() {
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <dt className="text-[11px] tracking-eyebrow text-muted">{label}</dt>
+      <dt className="text-label tracking-eyebrow text-muted">{label}</dt>
       <dd className="flex flex-col gap-1.5 text-ink">{children}</dd>
     </div>
   );

@@ -25,7 +25,7 @@ export function BrandChips({ filter, counts }: { filter: CatalogFilter; counts: 
 
   return (
     <nav aria-label="Lọc theo hãng xe" className="flex flex-col gap-3">
-      <span className="text-[11px] tracking-eyebrow text-muted">HÃNG XE</span>
+      <span className="text-label tracking-eyebrow text-muted">HÃNG XE</span>
       <ul className="flex flex-wrap gap-2">
         <li>
           <Link
@@ -44,7 +44,8 @@ export function BrandChips({ filter, counts }: { filter: CatalogFilter; counts: 
               <Link
                 href={toggle(brand)}
                 scroll={false}
-                aria-pressed={on}
+                // A link, not a toggle button: aria-current marks the selected brands.
+                aria-current={on ? "true" : undefined}
                 className={`${chip} ${on ? "border-ink bg-ink text-white hover:text-white" : "border-line bg-surface hover:border-ink"}`}
               >
                 {brand} <Count n={counts[brand] ?? 0} />
@@ -83,5 +84,5 @@ export function BrandChips({ filter, counts }: { filter: CatalogFilter; counts: 
 }
 
 function Count({ n }: { n: number }) {
-  return <span className="text-[11px] opacity-70">{n}</span>;
+  return <span className="text-label opacity-70">{n}</span>;
 }

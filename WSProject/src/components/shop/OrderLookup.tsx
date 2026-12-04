@@ -74,7 +74,7 @@ function OrderResult({ order, messengerUrl, bank }: { order: OrderLookupDTO; mes
           <span className="text-[13px] text-muted tabular-nums">Đặt lúc {formatOrderTime(order.createdAt, true)}</span>
         </div>
         <span
-          className={`px-3 py-1.5 text-[11px] tracking-eyebrow ${
+          className={`px-3 py-1.5 text-label tracking-eyebrow ${
             cancelled ? "bg-placeholder text-muted" : order.status === "completed" ? "bg-success text-white" : "bg-ink text-white"
           }`}
         >
@@ -98,7 +98,7 @@ function OrderResult({ order, messengerUrl, bank }: { order: OrderLookupDTO; mes
                 {item.image && <Image src={item.image} alt="" fill sizes="112px" className="object-cover" />}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-[11px] tracking-[0.14em] text-muted">{item.code}</span>
+                <span className="text-label tracking-[0.14em] text-muted">{item.code}</span>
                 <span className="text-[15px] leading-snug">{item.name}</span>
                 <span className="text-[13px] text-muted tabular-nums">
                   {formatVnd(item.price)} × {item.quantity}

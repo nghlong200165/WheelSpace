@@ -24,7 +24,7 @@ import { productHref } from "@/lib/slug";
 const PROMISES = [
   { title: "Ảnh chụp thật", text: "Bạn thấy đúng chiếc xe và tình trạng hộp mình sẽ nhận." },
   { title: "Đóng gói chống móp", text: "Hộp và blister được bảo vệ nhiều lớp khi vận chuyển." },
-  { title: "COD hoặc chuyển khoản", text: "Thanh toán khi nhận hàng, hoặc quét mã QR qua payOS." },
+  { title: "COD hoặc chuyển khoản", text: "Thanh toán khi nhận hàng, hoặc chuyển khoản qua mã QR ngân hàng." },
 ];
 
 const ORDER_STEPS = ["Gửi mã hoặc ảnh mẫu xe", "Nhận báo giá và thời gian về", "Đặt cọc, nhận hàng tận tay"];
@@ -163,19 +163,19 @@ export default async function HomePage() {
                           <SpecPlate code={p.code} brand={p.brand} size="lg" />
                         )}
                         <span
-                          className={`absolute top-3 left-3 px-2.5 py-1 text-[10px] tracking-eyebrow ${
+                          className={`absolute top-3 left-3 px-2.5 py-1 text-tag tracking-eyebrow ${
                             p.rarity === "chase" ? "bg-accent" : "bg-white text-ink"
                           }`}
                         >
                           {p.rarity === "chase" ? "CHASE" : "LIMITED"}
                         </span>
                         {p.stock === 0 && (
-                          <span className="absolute top-3 right-3 bg-white px-2.5 py-1 text-[10px] tracking-eyebrow text-ink">
+                          <span className="absolute top-3 right-3 bg-white px-2.5 py-1 text-tag tracking-eyebrow text-ink">
                             HẾT HÀNG
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] tracking-[0.14em] text-[#8d8d8d]">
+                      <span className="text-label tracking-[0.14em] text-[#8d8d8d]">
                         {p.code} · {p.brand.toUpperCase()}
                       </span>
                       <span className="text-lg leading-snug">{p.name}</span>

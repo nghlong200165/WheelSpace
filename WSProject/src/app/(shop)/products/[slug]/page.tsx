@@ -94,7 +94,7 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
           <div className="flex flex-col gap-3.5">
             <div className="flex flex-wrap gap-2">
               <RarityBadge rarity={product.rarity} />
-              <span className="border border-ink px-2.5 py-0.75 text-[10px] tracking-eyebrow">
+              <span className="border border-ink px-2.5 py-0.75 text-tag tracking-eyebrow">
                 {CONDITION_LABELS[product.condition].toUpperCase()}
               </span>
             </div>
@@ -201,9 +201,11 @@ function SoldOutBox({ messengerUrl, phone }: { messengerUrl: string; phone: stri
   );
 }
 
+// At least one screen tall, so the footer stays below the fold until the product streams in (no
+// layout shift when the real, taller content replaces it).
 function ProductSkeleton() {
   return (
-    <div className="flex flex-col gap-10 pt-14 lg:flex-row lg:gap-16" aria-hidden="true">
+    <div className="flex min-h-svh flex-col gap-10 pt-14 lg:flex-row lg:gap-16" aria-hidden="true">
       <div className="relative aspect-4/3 lg:flex-[1.15]">
         <RoadLoader />
       </div>

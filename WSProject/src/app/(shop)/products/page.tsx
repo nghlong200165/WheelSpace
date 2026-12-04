@@ -74,7 +74,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
           <FilterPanel activeCount={activeCount}>
             <div className="flex flex-col gap-2">
-              <label htmlFor="q" className="text-[11px] tracking-eyebrow">
+              <label htmlFor="q" className="text-label tracking-eyebrow">
                 TÌM KIẾM
               </label>
               <div className="flex border border-line bg-surface focus-within:border-ink">
@@ -194,7 +194,7 @@ function CheckboxGroup({
 }) {
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="pb-3 text-[11px] tracking-eyebrow">{legend}</legend>
+      <legend className="pb-3 text-label tracking-eyebrow">{legend}</legend>
       {options.map(([value, label]) => (
         <label key={value} className="flex min-h-9 cursor-pointer items-center gap-3 text-sm">
           <input type="checkbox" name={name} value={value} defaultChecked={checked.includes(value)} className="size-4.5 accent-ink" />

@@ -19,6 +19,21 @@
   --tracking-brand: 0.32em;
 }
 
+/* Small storefront labels. One px larger on phones, where 10–11px text is hard to read (Lighthouse
+   "legible font sizes"); the original sizes from 640px up. */
+@utility text-label {
+  font-size: 12px;
+  @media (width >= 40rem) {
+    font-size: 11px;
+  }
+}
+@utility text-tag {
+  font-size: 11px;
+  @media (width >= 40rem) {
+    font-size: 10px;
+  }
+}
+
 body {
   background: var(--color-ground);
   color: var(--color-ink);
@@ -115,22 +130,28 @@ a:hover {
     transform: rotate(360deg);
   }
 }
+/* Road loader: both move with transform only (composited, no layout per frame). The dash strip is
+   one 26px period wider than the box and slides left by one period; the car's track spans the box,
+   so translateX(100%) is the box width. */
 .road-dash {
   background: repeating-linear-gradient(90deg, #cfcbc2 0 14px, transparent 14px 26px);
   animation: road-dash 0.5s linear infinite;
 }
 @keyframes road-dash {
   to {
-    background-position: -26px 0;
+    transform: translateX(-26px);
   }
 }
 .car-drive {
-  left: -60px;
+  transform: translateX(-60px);
   animation: car-drive 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 @keyframes car-drive {
+  from {
+    transform: translateX(-60px);
+  }
   to {
-    left: calc(100% + 10px);
+    transform: translateX(calc(100% + 10px));
   }
 }
 

@@ -10,7 +10,7 @@ const STYLES: Record<OrderStatus, string> = {
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return (
-    <span className={`inline-block px-2.5 py-1 text-[10px] tracking-eyebrow whitespace-nowrap ${STYLES[status]}`}>
+    <span className={`inline-block px-2.5 py-1 text-tag tracking-eyebrow whitespace-nowrap ${STYLES[status]}`}>
       {ORDER_STATUS_LABELS[status].toUpperCase()}
     </span>
   );

@@ -11,7 +11,7 @@ export function RarityBadge({ rarity }: { rarity: ProductDTO["rarity"] }) {
   if (rarity === "normal") return null;
   return (
     <span
-      className={`px-2.5 py-1 text-[10px] tracking-eyebrow text-white ${rarity === "chase" ? "bg-accent" : "bg-ink"}`}
+      className={`px-2 py-0.5 text-tag tracking-eyebrow text-white sm:px-2.5 sm:py-1 ${rarity === "chase" ? "bg-accent" : "bg-ink"}`}
     >
       {rarity === "chase" ? "CHASE" : "LIMITED"}
     </span>
@@ -44,25 +44,28 @@ export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO
           ) : (
             <SpecPlate code={product.code} brand={product.brand} />
           )}
-          <div className="absolute top-3 left-3">
+          {/* Badges stacked top left (the bottom of a photo-less card holds the model code). Phone cards
+              are too short for two badges, so there "Hết hàng" moves next to the price instead. */}
+          <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5 sm:top-3 sm:left-3">
             <RarityBadge rarity={product.rarity} />
+            {product.stock === 0 && (
+              <span className="hidden bg-surface px-2.5 py-1 text-tag tracking-eyebrow text-ink sm:inline-block">HẾT HÀNG</span>
+            )}
           </div>
-          {product.stock === 0 && (
-            <span className="absolute right-3 bottom-3 bg-surface px-2.5 py-1 text-[10px] tracking-eyebrow text-ink">
-              HẾT HÀNG
-            </span>
-          )}
-          <span className="absolute inset-x-0 bottom-0 flex translate-y-full items-center justify-between bg-ink/85 py-3.5 pr-16 pl-4 text-[11px] tracking-eyebrow text-white backdrop-blur-sm transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/card:translate-y-0">
+          <span className="absolute inset-x-0 bottom-0 flex translate-y-full items-center justify-between bg-ink/85 py-3.5 pr-16 pl-4 text-label tracking-eyebrow text-white backdrop-blur-sm transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/card:translate-y-0">
             XEM CHI TIẾT <ArrowRightIcon size={16} />
           </span>
         </div>
         {/* Explicit ink: the global red link hover would otherwise tint the text. */}
         <div className="flex flex-col gap-1.5 text-ink">
-          <span className="text-[11px] tracking-[0.14em] text-muted">
+          <span className="text-label tracking-[0.14em] text-muted">
             {product.code} · {CONDITION_LABELS[product.condition]}
           </span>
           <span className="text-[15px] leading-snug font-medium">{product.name}</span>
-          <span className="text-sm tabular-nums">{formatVnd(product.price)}</span>
+          <span className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
+            {formatVnd(product.price)}
+            {product.stock === 0 && <span className="text-label text-accent sm:hidden">Hết hàng</span>}
+          </span>
         </div>
       </Link>
       {product.stock > 0 && (

@@ -127,12 +127,12 @@ export function CheckoutView({
             <TextField label="Số điện thoại *" name="phone" type="tel" autoComplete="tel" defaultValue={prefill?.phone} error={errors.phone} />
           </div>
           <TextField
-            label="Email"
+            label="Email *"
             name="email"
             type="email"
             autoComplete="email"
             defaultValue={prefill?.email}
-            hint="Không bắt buộc."
+            hint="Nhận mã đơn và cập nhật trạng thái đơn qua email."
             error={errors.email}
           />
         </fieldset>

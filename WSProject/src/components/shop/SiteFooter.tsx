@@ -1,10 +1,19 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 import { POLICIES } from "@/lib/policies";
+import type { AboutDTO } from "@/lib/schemas/about";
 import type { SettingsDTO } from "@/lib/schemas/settings";
 
-export function SiteFooter({ settings }: { settings: SettingsDTO }) {
+export function SiteFooter({ settings, about }: { settings: SettingsDTO; about: AboutDTO }) {
   const { messengerUrl, contactPhone, contactEmail } = settings;
+  const { businessName, ownerName, taxCode, address } = about;
+  // Seller disclosure required of sales websites (e-commerce law), from Admin → Giới thiệu shop.
+  const seller = [
+    businessName,
+    ownerName && (businessName ? `Đại diện: ${ownerName}` : `Người bán: ${ownerName}`),
+    taxCode && `MST: ${taxCode}`,
+  ].filter(Boolean);
+  const sellerContact = [address && `Địa chỉ: ${address}`, contactPhone && `ĐT: ${contactPhone}`, contactEmail].filter(Boolean);
   return (
     <footer className="mt-28 border-t border-line">
       {/* Phones: brand on its own row, then the link columns two by two. */}
@@ -42,7 +51,15 @@ export function SiteFooter({ settings }: { settings: SettingsDTO }) {
           </div>
         )}
       </div>
-      <div className="mx-auto max-w-7xl px-4 pb-10 text-xs text-muted sm:px-8">© 2026 WheelSpace</div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 pb-10 text-xs leading-relaxed text-muted sm:px-8">
+        {seller.length > 0 && (
+          <div className="mb-4 flex flex-col gap-1 border-t border-line pt-6">
+            <p>{seller.join(" · ")}</p>
+            {sellerContact.length > 0 && <p>{sellerContact.join(" · ")}</p>}
+          </div>
+        )}
+        <p>© 2026 WheelSpace</p>
+      </div>
     </footer>
   );
 }

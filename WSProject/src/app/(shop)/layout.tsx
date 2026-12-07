@@ -6,10 +6,10 @@ import { CartToast } from "@/components/shop/CartToast";
 import { MessengerButton } from "@/components/shop/MessengerButton";
 import { SiteFooter } from "@/components/shop/SiteFooter";
 import { SiteHeader } from "@/components/shop/SiteHeader";
-import { getStoreSettings } from "@/server/queries/storefront";
+import { getShopAbout, getStoreSettings } from "@/server/queries/storefront";
 
 export default async function ShopLayout({ children }: LayoutProps<"/">) {
-  const settings = await getStoreSettings();
+  const [settings, about] = await Promise.all([getStoreSettings(), getShopAbout()]);
   return (
     <>
       {/* Reads the search params, which are only known at request time. */}
@@ -24,7 +24,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
       <main data-shop-main className="flex flex-1 flex-col">
         {children}
       </main>
-      <SiteFooter settings={settings} />
+      <SiteFooter settings={settings} about={about} />
       <MessengerButton url={settings.messengerUrl} />
       <CartToast />
       <RevealObserver />

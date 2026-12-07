@@ -24,13 +24,12 @@ function maskPhone(phone: string): string {
   return p.length > 6 ? `${p.slice(0, 3)}${"*".repeat(p.length - 6)}${p.slice(-3)}` : "***";
 }
 
-// Public order lookup. Returns null for an unknown code and for a wrong phone alike, so the
-// response never tells whether a code exists.
-export async function lookupOrder(code: string, phone: string): Promise<OrderLookupDTO | null> {
+// Public order lookup by code alone (decision 2026-12-04): the code is the customer's key, so the
+// result stays masked and the action is rate limited per IP.
+export async function lookupOrder(code: string): Promise<OrderLookupDTO | null> {
   await connectDb();
   const doc = await Order.findOne({ code }).lean<LeanOrder>();
-  if (!doc?.customer || normalizePhone(doc.customer.phone) !== normalizePhone(phone)) return null;
-  return toLookupDTO(doc);
+  return doc?.customer ? toLookupDTO(doc) : null;
 }
 
 // The same masked view, for callers that already proved access (the checkout success page,

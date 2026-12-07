@@ -56,6 +56,7 @@ export async function getAbout(): Promise<AboutDTO> {
     openingHours: about.openingHours ?? "",
     mapUrl: about.mapUrl ?? "",
     businessName: about.businessName ?? "",
+    ownerName: about.ownerName ?? "",
     taxCode: about.taxCode ?? "",
     images: [...(about.images ?? [])],
   };

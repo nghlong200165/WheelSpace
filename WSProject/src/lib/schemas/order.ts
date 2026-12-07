@@ -41,7 +41,8 @@ export const checkoutInputSchema = z.object({
   customer: z.object({
     name: z.string().trim().min(1, "Nhập họ tên").max(120),
     phone: phoneSchema,
-    email: z.union([z.email("Email không hợp lệ"), z.literal("")]).default(""),
+    // Required: the order confirmation (with the code needed to look the order up) goes there.
+    email: z.string().trim().min(1, "Nhập email").pipe(z.email("Email không hợp lệ")),
     province: z.enum(PROVINCES, { error: "Chọn tỉnh / thành phố" }),
     ward: z.string().trim().min(1, "Nhập phường / xã").max(120),
     address: z.string().trim().min(1, "Nhập địa chỉ").max(300),
@@ -62,7 +63,6 @@ export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
 
 export const orderLookupSchema = z.object({
   code: z.string().trim().toUpperCase().min(1, "Nhập mã đơn").max(40),
-  phone: phoneSchema,
 });
 
 // The normal path of an order; "cancelled" can branch off any step before "completed".

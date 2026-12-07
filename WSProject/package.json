@@ -14,11 +14,13 @@
     "check:oauth": "node --conditions=react-server --import tsx scripts/check-google-oauth.ts",
     "check:accounts": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/check-accounts.ts",
     "admin:reset-2fa": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/reset-2fa.ts",
-    "check:telegram":"node --env-file-if-exists=.env.local --import tsx scripts/check-telegram.ts"
+    "check:telegram": "node --env-file-if-exists=.env.local --import tsx scripts/check-telegram.ts",
+    "check:email": "node --env-file-if-exists=.env.local --import tsx scripts/check-email.ts"
   },
   "dependencies": {
     "mongoose": "^9.13.1",
     "next": "16.4.6",
+    "nodemailer": "10.6.0",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",

@@ -14,6 +14,8 @@ export const aboutInputSchema = z.object({
     z.literal(""),
   ]),
   businessName: z.string().trim().max(160),
+  // The person legally responsible for the shop (the seller when selling as an individual).
+  ownerName: z.string().trim().max(120),
   taxCode: z.string().trim().max(20).regex(/^[0-9 -]*$/, "Mã số thuế chỉ gồm chữ số"),
   // Existing images to keep, in display order (first = cover). New files come separately.
   images: z.array(z.string()).max(MAX_ABOUT_IMAGES, `Tối đa ${MAX_ABOUT_IMAGES} ảnh`).default([]),
@@ -28,6 +30,7 @@ export const EMPTY_ABOUT: AboutDTO = {
   openingHours: "",
   mapUrl: "",
   businessName: "",
+  ownerName: "",
   taxCode: "",
   images: [],
 };

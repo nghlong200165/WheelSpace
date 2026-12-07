@@ -15,7 +15,11 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
-  EMAIL_PROVIDER: z.enum(["console"]).default("console"),
+  EMAIL_PROVIDER: z.enum(["console", "gmail"]).default("console"),
+  // Emails to customers (order confirmation, status changes) from the shop's Gmail.
+  GMAIL_USER: z.email().optional(),
+  GMAIL_APP_PASSWORD: z.string().optional(),
+  EMAIL_FROM_NAME: z.string().default("WheelSpace"),
   // Alerts to the shop (new orders).
   NOTIFY_PROVIDER: z.enum(["console", "telegram"]).default("console"),
   TELEGRAM_BOT_TOKEN: z.string().optional(),

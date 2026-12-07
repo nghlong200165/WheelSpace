@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
 import { lookupOrderAction, type OrderLookupState } from "@/server/actions/orders";
 import { FormMessage, TextField } from "@/components/ui/fields";
@@ -18,11 +19,22 @@ import { TransferInstructions } from "./TransferInstructions";
 
 const INITIAL: OrderLookupState = {};
 
-// Order code + phone form; the result renders below it. The phone never goes into the URL.
+// Order code form; the result renders below it. /order-lookup?code=… (the link in the order
+// emails) fills in the code and looks it up straight away.
 export function OrderLookup({ messengerUrl, bank }: { messengerUrl: string; bank: BankTransferInfo }) {
   const [state, formAction, pending] = useActionState(lookupOrderAction, INITIAL);
   const errors = state.fieldErrors ?? {};
   const result = useRef<HTMLDivElement>(null);
+  const linkedCode = useSearchParams().get("code")?.trim() ?? "";
+  const autoLooked = useRef(false);
+
+  useEffect(() => {
+    if (!linkedCode || autoLooked.current) return;
+    autoLooked.current = true;
+    const formData = new FormData();
+    formData.set("code", linkedCode);
+    startTransition(() => formAction(formData));
+  }, [linkedCode, formAction]);
 
   // Submit through a transition so React does not reset the form when validation fails.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -38,9 +50,15 @@ export function OrderLookup({ messengerUrl, bank }: { messengerUrl: string; bank
   return (
     <div className="flex flex-col gap-16">
       <form onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-5">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <TextField label="Mã đơn hàng" name="code" placeholder="VD: WS-DEMO-01" autoComplete="off" error={errors.code} />
-          <TextField label="Số điện thoại đặt hàng" name="phone" type="tel" autoComplete="tel" error={errors.phone} />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,26rem)_auto] sm:items-end">
+          <TextField
+            label="Mã đơn hàng"
+            name="code"
+            placeholder="VD: WS261204-K7QM"
+            autoComplete="off"
+            defaultValue={linkedCode}
+            error={errors.code}
+          />
           <button
             type="submit"
             disabled={pending}

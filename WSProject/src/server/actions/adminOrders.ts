@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { after } from "next/server";
 import { requireAdmin } from "../auth/session";
 import { CACHE_TAGS } from "../cache-tags";
+import { emailOrderStatus } from "../services/customer-emails";
 import {
   advanceOrder,
   cancelOrder,
@@ -34,6 +36,7 @@ export async function advanceOrderAction(code: string, from: string): Promise<Fo
   } catch (err) {
     return failedForm(err);
   }
+  after(() => emailOrderStatus(code));
   refresh(code);
   return { ok: true };
 }
@@ -67,6 +70,7 @@ export async function cancelOrderAction(_prev: FormState, formData: FormData): P
     return failedForm(err);
   }
   if (restocked) updateTag(CACHE_TAGS.products);
+  after(() => emailOrderStatus(code));
   refresh(code);
   return { ok: true, message: restocked ? "Đã hủy đơn và hoàn lại tồn kho." : "Đã hủy đơn." };
 }

@@ -31,6 +31,7 @@ const settingsSchema = new Schema(
       openingHours: { type: String, default: "" },
       mapUrl: { type: String, default: "" },
       businessName: { type: String, default: "" },
+      ownerName: { type: String, default: "" },
       taxCode: { type: String, default: "" },
       images: { type: [String], default: [] },
     },

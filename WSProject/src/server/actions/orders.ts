@@ -12,9 +12,9 @@ export type OrderLookupState = FormState & { order?: OrderLookupDTO };
 const LOOKUPS_PER_WINDOW = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 
-// Order code + phone -> order. Rate limited per IP so codes can't be guessed in bulk.
+// Order code -> order. Rate limited per IP so codes can't be guessed in bulk.
 export async function lookupOrderAction(_prev: OrderLookupState, formData: FormData): Promise<OrderLookupState> {
-  const parsed = orderLookupSchema.safeParse({ code: text(formData, "code"), phone: text(formData, "phone") });
+  const parsed = orderLookupSchema.safeParse({ code: text(formData, "code") });
   if (!parsed.success) return invalidForm(parsed.error);
 
   const h = await headers();
@@ -24,9 +24,9 @@ export async function lookupOrderAction(_prev: OrderLookupState, formData: FormD
     return { message: "Bạn tra cứu quá nhiều lần, vui lòng thử lại sau 15 phút." };
   }
 
-  const order = await lookupOrder(parsed.data.code, parsed.data.phone);
+  const order = await lookupOrder(parsed.data.code);
   if (!order) {
-    return { message: "Không tìm thấy đơn hàng. Kiểm tra lại mã đơn và số điện thoại đã dùng khi đặt hàng." };
+    return { message: "Không tìm thấy đơn hàng. Kiểm tra lại mã đơn trong email xác nhận." };
   }
   return { ok: true, order };
 }

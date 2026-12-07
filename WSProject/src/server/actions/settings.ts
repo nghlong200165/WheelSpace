@@ -58,6 +58,7 @@ export async function saveAboutAction(_prev: FormState, formData: FormData): Pro
     openingHours: text(formData, "openingHours"),
     mapUrl: text(formData, "mapUrl").trim(),
     businessName: text(formData, "businessName"),
+    ownerName: text(formData, "ownerName"),
     taxCode: text(formData, "taxCode"),
     images,
   });

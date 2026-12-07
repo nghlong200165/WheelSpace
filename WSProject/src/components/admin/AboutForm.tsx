@@ -84,17 +84,28 @@ export function AboutForm({ about }: { about: AboutDTO }) {
         <p className="text-xs text-muted">Số điện thoại, email và Messenger lấy từ trang Cài đặt.</p>
       </Panel>
 
-      <Panel title="THÔNG TIN KINH DOANH">
+      <Panel title="THÔNG TIN NGƯỜI BÁN">
+        <p className="text-xs leading-relaxed text-muted">
+          Hiện ở cuối mọi trang, cùng địa chỉ ở trên và điện thoại, email ở Cài đặt. Luật thương mại điện tử yêu cầu web
+          bán hàng công khai người bán, mã số thuế, địa chỉ, điện thoại và email.
+        </p>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
           <TextField
-            label="Tên hộ kinh doanh / công ty"
+            label="Họ tên người bán / người đại diện"
+            name="ownerName"
+            defaultValue={about.ownerName}
+            placeholder="Nguyễn Văn A"
+            error={errors.ownerName}
+          />
+          <TextField
+            label="Tên hộ kinh doanh / công ty (nếu có)"
             name="businessName"
             defaultValue={about.businessName}
             placeholder="Hộ kinh doanh WheelSpace"
             error={errors.businessName}
           />
           <TextField
-            label="Mã số thuế"
+            label="Mã số thuế cá nhân / hộ kinh doanh"
             name="taxCode"
             inputMode="numeric"
             defaultValue={about.taxCode}

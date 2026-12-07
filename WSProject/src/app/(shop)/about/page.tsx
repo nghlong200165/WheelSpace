@@ -16,7 +16,7 @@ export default async function AboutPage() {
   const paragraphs = about.intro.split(/\n+/).map((p) => p.trim()).filter(Boolean);
   const { messengerUrl, contactPhone, contactEmail } = settings;
   const hasContact = !!(messengerUrl || contactPhone || contactEmail);
-  const hasInfo = !!(about.address || about.openingHours || hasContact || about.businessName || about.taxCode);
+  const hasInfo = !!(about.address || about.openingHours || hasContact || about.businessName || about.ownerName || about.taxCode);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-14 sm:px-8">
@@ -72,9 +72,10 @@ export default async function AboutPage() {
                 )}
               </Info>
             )}
-            {(about.businessName || about.taxCode) && (
-              <Info label="THÔNG TIN KINH DOANH">
+            {(about.businessName || about.ownerName || about.taxCode) && (
+              <Info label="NGƯỜI BÁN">
                 {about.businessName && <span>{about.businessName}</span>}
+                {about.ownerName && <span>{about.businessName ? `Đại diện: ${about.ownerName}` : about.ownerName}</span>}
                 {about.taxCode && <span className="text-muted">Mã số thuế: {about.taxCode}</span>}
               </Info>
             )}

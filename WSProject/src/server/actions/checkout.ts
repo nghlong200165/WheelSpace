@@ -8,6 +8,7 @@ import { getCustomerId } from "../auth/customer-session";
 import { rememberOrder } from "../auth/order-access";
 import { CACHE_TAGS } from "../cache-tags";
 import { placeOrder } from "../services/checkout";
+import { emailOrderPlaced } from "../services/customer-emails";
 import { notifyNewOrder } from "../services/notifications";
 import { hitRateLimit } from "../services/rate-limit";
 import { failedForm, invalidForm, text } from "./form-helpers";
@@ -61,8 +62,8 @@ export async function placeOrderAction(_prev: FormState, formData: FormData): Pr
   // Stock changed: product pages and lists must show it.
   updateTag(CACHE_TAGS.products);
   await rememberOrder(code);
-  // Alert the shop once the customer already has their response (a slow or failing alert never
-  // holds up or breaks the order).
-  after(() => notifyNewOrder(code));
+  // Alert the shop and email the customer once they already have their response (a slow or
+  // failing alert or mail never holds up or breaks the order).
+  after(() => Promise.all([notifyNewOrder(code), emailOrderPlaced(code)]));
   redirect(`/checkout/success/${code}`);
 }

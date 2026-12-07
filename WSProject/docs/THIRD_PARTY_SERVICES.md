@@ -18,7 +18,8 @@
 | Cloudinary | Lưu + tối ưu ảnh khi chạy thật | ✅ Code xong (2026-12-02), dùng gói Free; bật bằng `STORAGE_PROVIDER=cloudinary` | Free có giới hạn |
 | Tên miền | wheelspace.vn / .com | ⏳ Khi deploy | ~300.000–800.000₫/năm |
 | Telegram bot | Báo đơn mới cho shop | ✅ Code xong (2026-12-02), bật bằng `NOTIFY_PROVIDER=telegram` | **Miễn phí** |
-| Resend (email) | OTP, xác nhận đơn, báo có hàng | 💤 Để sau | Free 3.000 email/tháng |
+| Gmail của shop (email) | Email xác nhận đơn và đổi trạng thái cho khách | ✅ Code xong (2026-12-04), bật bằng `EMAIL_PROVIDER=gmail` | **Miễn phí** (~500 email/ngày) |
+| Resend (email) | OTP, báo có hàng; thay Gmail khi có tên miền | 💤 Để sau | Free 3.000 email/tháng |
 | SMS OTP (eSMS, SpeedSMS…) | Xác minh SĐT | 💤 Để sau | **Tốn phí mỗi tin** |
 | Zalo ZNS | Tin nhắn Zalo thông báo đơn | 💤 Để sau | **Tốn phí mỗi tin** |
 | GHN / GHTK API | Tính phí ship tự động, tạo vận đơn | 💤 Để sau | API free, trả phí ship |
@@ -35,6 +36,16 @@ Ký hiệu: ✅ đang dùng · ⏳ sẽ cần khi deploy/phần tiếp theo · �
 
 ### MongoDB qua Docker (dev)
 - Chạy trên máy bằng `npm run db:up`, cổng 27018. Không dùng được khi deploy.
+
+### Gmail của shop, `EMAIL_PROVIDER=gmail` (2026-12-04)
+- **Dùng cho:** email gửi khách khi đặt hàng (mã đơn, món hàng, hướng dẫn chuyển khoản) và mỗi lần admin chuyển bước hoặc hủy đơn. Hoàn tác không gửi.
+- **Cách bật:**
+  1. Gmail của shop → Tài khoản Google → Bảo mật → bật **Xác minh 2 bước**.
+  2. Tìm "Mật khẩu ứng dụng" (myaccount.google.com/apppasswords) → tạo 1 mật khẩu tên "WheelSpace" → được 16 ký tự.
+  3. Điền `EMAIL_PROVIDER=gmail`, `GMAIL_USER` (địa chỉ Gmail), `GMAIL_APP_PASSWORD` (16 ký tự) vào `.env.local` và Vercel.
+  4. `npm run check:email -- email-cua-ban@gmail.com` để gửi thử.
+- **Giới hạn:** khoảng 500 email/ngày. Email gửi từ địa chỉ Gmail; khách trả lời là về hộp thư đó.
+- **Khi có tên miền:** chuyển sang Resend (mục 4.1) để gửi từ địa chỉ của shop, ít vào spam hơn.
 
 ### Lưu ảnh trên máy, `STORAGE_PROVIDER=local`
 - Ảnh nằm trong thư mục `uploads/`. **Vercel không cho ghi file**, nên khi deploy phải chuyển sang Cloudinary (mục 3.3).

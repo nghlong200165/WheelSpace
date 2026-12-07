@@ -37,7 +37,7 @@ export function ForgotPasswordForm({ defaultEmail }: { defaultEmail: string }) {
   );
 }
 
-export function ResetPasswordForm({ token, email }: { token: string; email: string }) {
+export function ResetPasswordForm({ token, email, personal }: { token: string; email: string; personal: (string | null)[] }) {
   const [state, formAction, pending] = useActionState(resetPasswordAction, INITIAL_FORM_STATE);
   const errors = state.fieldErrors ?? {};
   return (
@@ -49,6 +49,8 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
         label="Mật khẩu mới"
         name="newPassword"
         autoComplete="new-password"
+        strength
+        personal={personal}
         autoFocus
         error={errors.newPassword}
         hint={`Tối thiểu ${MIN_PASSWORD_LENGTH} ký tự. Các thiết bị khác sẽ bị đăng xuất.`}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { passwordProblem } from "@/lib/password-strength";
 import { PROVINCES } from "@/lib/provinces";
 import { phoneSchema } from "./order";
 
@@ -25,10 +26,13 @@ export function parseIdentifier(input: string): Identifier | null {
 
 export const emailSchema = z.string().trim().toLowerCase().min(1, "Nhập email").pipe(z.email("Email không hợp lệ"));
 
+// Common passwords and runs are refused here; the account's own name/phone/email are checked where
+// they are known (register below, services for change and reset).
 const passwordSchema = z
   .string()
   .min(MIN_PASSWORD_LENGTH, `Mật khẩu tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`)
-  .max(128, "Mật khẩu quá dài");
+  .max(128, "Mật khẩu quá dài")
+  .refine((pw) => !passwordProblem(pw), { error: (issue) => passwordProblem(issue.input as string) ?? "" });
 
 export const registerInputSchema = z
   .object({
@@ -39,7 +43,11 @@ export const registerInputSchema = z
     password: passwordSchema,
     confirmPassword: z.string(),
   })
-  .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Mật khẩu nhập lại không khớp" });
+  .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Mật khẩu nhập lại không khớp" })
+  .superRefine((v, ctx) => {
+    const problem = passwordProblem(v.password, [v.name, v.phone, v.email]);
+    if (problem) ctx.addIssue({ code: "custom", path: ["password"], message: problem });
+  });
 
 export type RegisterInput = z.infer<typeof registerInputSchema>;
 

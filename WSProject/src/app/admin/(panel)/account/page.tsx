@@ -36,7 +36,7 @@ export default async function AdminAccountPage({ searchParams }: PageProps<"/adm
 
       <div className="grid max-w-4xl gap-7 lg:grid-cols-2">
         <Panel title="ĐỔI MẬT KHẨU">
-          <AdminPasswordForm email={me.email} />
+          <AdminPasswordForm email={me.email} name={me.name} />
         </Panel>
         {!me.mustChangePassword && (
           <Panel title="THÔNG TIN">

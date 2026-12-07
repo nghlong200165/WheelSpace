@@ -43,6 +43,12 @@ a:hover {
   color: var(--color-accent);
 }
 
+/* Edge's own show-password eye: PasswordField has its own. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
 /* ---------- Motion (see CLAUDE.md "Hiệu ứng"). Everything here switches off for reduced motion. ---------- */
 
 :root {

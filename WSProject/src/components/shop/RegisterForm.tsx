@@ -47,6 +47,8 @@ export function RegisterForm({ prefill, next }: { prefill: Identifier | null; ne
         label="Mật khẩu *"
         name="password"
         autoComplete="new-password"
+        strength
+        personalFields={["name", "phone", "email"]}
         error={errors.password}
         hint={`Tối thiểu ${MIN_PASSWORD_LENGTH} ký tự.`}
       />

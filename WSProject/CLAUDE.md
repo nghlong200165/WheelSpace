@@ -138,6 +138,11 @@ npm run db:down        # Tắt MongoDB
 - [2026-12-04] **Thống kê doanh thu** `/admin/stats`, chỉ chủ shop. Không cần cổng thanh toán: tính từ đơn trong DB. Doanh thu = tiền hàng (`subtotal`, không gồm ship) của đơn không hủy, theo ngày đặt (giờ VN, `src/lib/stats.ts`). "Đã thu" = đã đánh dấu thu tiền, hoặc COD đã hoàn tất; còn lại là "chờ thu". Khoảng: hôm nay, 7 ngày, 30 ngày (mặc định), tháng này, tháng trước; so với kỳ trước cùng độ dài. Có biểu đồ theo ngày, bán chạy, theo tỉnh, theo cách thanh toán, việc cần xử lý.
 - [2026-12-04] **Trang Giới thiệu shop** `/about`, chỉ chủ shop sửa ở `/admin/about`: đoạn giới thiệu, tối đa 6 ảnh (ảnh đầu là ảnh bìa), địa chỉ, giờ mở cửa, link Google Maps, tên hộ kinh doanh, mã số thuế. Lưu trong `settings.about` (cache tag `settings`). Ô trống thì ẩn. Mã số thuế không hiện ở chân trang (chủ dự án chọn). Liên hệ lấy từ Cài đặt.
 - [2026-12-04] **Tra đơn chỉ bằng mã đơn** (bỏ SĐT, chủ dự án chọn; giữ độ dài mã cũ, giới hạn 10 lần/15 phút/IP như trước). Kết quả vẫn che SĐT. `/order-lookup?code=…` tự điền và tra luôn (link trong email). **Email bắt buộc khi đặt hàng.**
+- [2026-12-07] **Độ an toàn mật khẩu** (khách + admin, chỉ khi đặt mật khẩu mới; mật khẩu đang dùng không bị ảnh hưởng). `src/lib/password-strength.ts` chạy cả ở trình duyệt lẫn server.
+  - Chặn: mật khẩu phổ biến (so sau khi bỏ số/ký tự ở cuối, nên `Matkhau@2026` = `matkhau`), dãy liên tiếp/lặp (`12345678`, `qwerty…`, `12121212`), toàn số dưới 12 ký tự, chứa tên/SĐT/email của chính tài khoản.
+  - Không bắt buộc chữ hoa/ký tự đặc biệt: cụm từ dài là mật khẩu mạnh dễ nhớ nhất.
+  - Thanh 4 mức Yếu / Trung bình / Khá / Mạnh (`PasswordField strength`), ước lượng theo độ dài × bộ ký tự. **Phải đạt từ Khá trở lên** (≥ 45 bit), Trung bình cũng bị chặn.
+  - Schema chặn phổ biến/dãy; thông tin cá nhân kiểm ở schema đăng ký và ở service (đổi, đặt lại, admin).
 - [2026-12-07] **Khách tự đặt lại mật khẩu qua email; email bắt buộc khi đăng ký.**
   - Luồng: `/forgot-password` → link qua Gmail → `/reset-password?token=`.
   - Token ký HMAC, chứa `uid` + `sessionVersion` (`auth/token.ts`), sống 30 phút. Đặt xong thì tăng `sv`, nên link chỉ dùng 1 lần và các máy khác bị đăng xuất. Máy đang đặt được đăng nhập luôn.

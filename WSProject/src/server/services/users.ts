@@ -6,6 +6,7 @@ import { User, type UserDoc } from "../models/User";
 import { ServiceError } from "./errors";
 import type { GoogleProfile } from "../integrations/google/oauth";
 import { generateTempPassword, hashPassword, verifyPassword } from "./password";
+import { passwordProblem } from "@/lib/password-strength";
 import type { AddressInput, Identifier, RegisterInput, UserDTO } from "@/lib/schemas/user";
 
 const MAX_FAILED_LOGINS = 5;
@@ -149,6 +150,12 @@ export async function updateUserAddress(id: string, address: AddressInput): Prom
   if (res.matchedCount === 0) throw new ServiceError("Không tìm thấy tài khoản");
 }
 
+// Common passwords are refused by the schema; the account's own name/phone/email only here.
+function assertNotPersonal(password: string, doc: LeanUser) {
+  const problem = passwordProblem(password, [doc.name, doc.phone, doc.email]);
+  if (problem) throw new ServiceError(problem, "newPassword");
+}
+
 // Sets or changes the password (current password required when one exists).
 // Logs out other sessions; returns the new session version for re-issuing the current cookie.
 export async function changePassword(userId: string, currentPassword: string, newPassword: string): Promise<number> {
@@ -158,6 +165,7 @@ export async function changePassword(userId: string, currentPassword: string, ne
   if (doc.passwordHash && !(await verifyPassword(currentPassword, doc.passwordHash))) {
     throw new ServiceError("Mật khẩu hiện tại không đúng.", "currentPassword");
   }
+  assertNotPersonal(newPassword, doc);
   const updated = await User.findByIdAndUpdate(
     userId,
     { $set: { passwordHash: await hashPassword(newPassword), failedLoginCount: 0, lockedUntil: null }, $inc: { sessionVersion: 1 } },
@@ -179,6 +187,9 @@ export async function findUserByEmail(email: string): Promise<UserDTO | null> {
 export async function resetPasswordForVersion(userId: string, sessionVersion: number, newPassword: string): Promise<UserDTO> {
   if (!isValidObjectId(userId)) throw new ServiceError(RESET_LINK_DEAD);
   await connectDb();
+  const current = await User.findOne({ _id: userId, sessionVersion }).lean<LeanUser>();
+  if (!current) throw new ServiceError(RESET_LINK_DEAD);
+  assertNotPersonal(newPassword, current);
   const doc = await User.findOneAndUpdate(
     { _id: userId, sessionVersion },
     {

@@ -4,6 +4,7 @@ import { connectDb } from "../db";
 import { AdminUser, type AdminUserDoc } from "../models/AdminUser";
 import { generateTempPassword, hashPassword, verifyPassword } from "./password";
 import { ServiceError } from "./errors";
+import { passwordProblem } from "@/lib/password-strength";
 import type { AdminDTO, AdminRole, StaffInput } from "@/lib/schemas/admin";
 
 const MAX_FAILED_LOGINS = 5;
@@ -161,6 +162,9 @@ export async function changeAdminPassword(id: string, current: string, next: str
   if (!(await verifyPassword(current, doc.passwordHash))) {
     throw new ServiceError("Mật khẩu hiện tại không đúng", "currentPassword");
   }
+  // Common passwords are refused by the schema; the admin's own name/email only here.
+  const problem = passwordProblem(next, [doc.name, doc.email]);
+  if (problem) throw new ServiceError(problem, "newPassword");
   const updated = await AdminUser.findByIdAndUpdate(
     id,
     { $set: { passwordHash: await hashPassword(next), mustChangePassword: false }, $inc: { sessionVersion: 1 } },

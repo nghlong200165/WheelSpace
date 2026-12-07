@@ -45,7 +45,7 @@ async function ResetContent({ searchParams }: { searchParams: PageProps<"/reset-
       <p className="text-[15px] leading-relaxed text-muted">
         Tài khoản <strong className="font-medium text-ink">{account.email}</strong>
       </p>
-      <ResetPasswordForm token={token} email={account.email ?? ""} />
+      <ResetPasswordForm token={token} email={account.email ?? ""} personal={[account.name, account.phone, account.email]} />
     </div>
   );
 }

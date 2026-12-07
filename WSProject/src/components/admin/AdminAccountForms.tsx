@@ -28,7 +28,7 @@ export function AdminNameForm({ name }: { name: string }) {
   );
 }
 
-export function AdminPasswordForm({ email }: { email: string }) {
+export function AdminPasswordForm({ email, name }: { email: string; name: string }) {
   const [state, formAction, pending] = useActionState(changeOwnPasswordAction, INITIAL_FORM_STATE);
   const errors = state.fieldErrors ?? {};
   return (
@@ -45,6 +45,8 @@ export function AdminPasswordForm({ email }: { email: string }) {
         label="Mật khẩu mới"
         name="newPassword"
         autoComplete="new-password"
+        strength
+        personal={[name, email]}
         hint="Tối thiểu 8 ký tự"
         error={errors.newPassword}
       />

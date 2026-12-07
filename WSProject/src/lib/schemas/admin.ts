@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { passwordProblem } from "@/lib/password-strength";
 
 // owner: everything, including store settings, customers and staff accounts.
 // staff: day-to-day work only (products, orders).
@@ -11,7 +12,12 @@ export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
 };
 
 export const adminEmailSchema = z.email("Email không hợp lệ").trim().toLowerCase();
-export const adminPasswordSchema = z.string().min(8, "Mật khẩu tối thiểu 8 ký tự").max(200);
+// Name and email of the admin are checked in the service (changeAdminPassword).
+export const adminPasswordSchema = z
+  .string()
+  .min(8, "Mật khẩu tối thiểu 8 ký tự")
+  .max(200)
+  .refine((pw) => !passwordProblem(pw), { error: (issue) => passwordProblem(issue.input as string) ?? "" });
 
 export const staffInputSchema = z.object({
   name: z.string().trim().min(1, "Nhập họ tên").max(80),

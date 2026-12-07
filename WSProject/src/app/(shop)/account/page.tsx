@@ -81,7 +81,7 @@ async function AccountContent() {
             </p>
           </div>
           <div className="bg-surface p-6 sm:p-7">
-            <PasswordForm hasPassword={user.hasPassword} />
+            <PasswordForm hasPassword={user.hasPassword} personal={[user.name, user.phone, user.email]} />
           </div>
         </div>
 

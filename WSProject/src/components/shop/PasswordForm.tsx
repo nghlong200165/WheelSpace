@@ -7,7 +7,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/schemas/user";
 import { FormMessage, buttonPrimary } from "@/components/ui/fields";
 import { PasswordField } from "@/components/ui/PasswordField";
 
-export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
+export function PasswordForm({ hasPassword, personal }: { hasPassword: boolean; personal: (string | null)[] }) {
   const [state, formAction, pending] = useActionState(changePasswordAction, INITIAL_FORM_STATE);
   const errors = state.fieldErrors ?? {};
 
@@ -36,6 +36,8 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         label="Mật khẩu mới"
         name="newPassword"
         autoComplete="new-password"
+        strength
+        personal={personal}
         error={errors.newPassword}
         hint={`Tối thiểu ${MIN_PASSWORD_LENGTH} ký tự. Các thiết bị khác sẽ bị đăng xuất.`}
       />

@@ -51,7 +51,8 @@ export async function loginStepAction(prev: LoginState, formData: FormData): Pro
 
   // Step 2: password submitted
   if (formData.has("password")) {
-    if (hitRateLimit(`login:${await clientIp()}`, 20, 10 * 60_000)) {
+    // Above the 15 tries one account allows, so a real customer meets the account limit first.
+    if (hitRateLimit(`login:${await clientIp()}`, 30, 10 * 60_000)) {
       return { step: "password", identifier: identifier.value, message: TOO_MANY };
     }
     let user;

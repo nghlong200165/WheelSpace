@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
   try {
     const profile = await exchangeCodeForProfile(config, code, saved.verifier);
     const user = await upsertGoogleUser(profile);
+    if (user.blocked) return fail("blocked");
     const res = NextResponse.redirect(new URL(saved.next, request.url));
     res.cookies.delete({ name: OAUTH_STATE_COOKIE, path: "/auth/google" });
     res.cookies.set(CUSTOMER_COOKIE, createCustomerSessionValue(user), customerCookieOptions());

@@ -1,6 +1,7 @@
 import "server-only";
 import { isValidObjectId, mongo, type Types } from "mongoose";
 import { connectDb } from "../db";
+import { Order } from "../models/Order";
 import { Product } from "../models/Product";
 import { User, type UserDoc } from "../models/User";
 import { ServiceError } from "./errors";
@@ -9,8 +10,10 @@ import { generateTempPassword, hashPassword, verifyPassword } from "./password";
 import { passwordProblem } from "@/lib/password-strength";
 import type { AddressInput, Identifier, RegisterInput, UserDTO } from "@/lib/schemas/user";
 
-const MAX_FAILED_LOGINS = 5;
+// Customers get 15 tries before the 15-minute lock (decision 2026-12-07); admins keep 5 (services/admins.ts).
+const MAX_FAILED_LOGINS = 15;
 const LOCK_MINUTES = 15;
+export const BLOCKED = "Tài khoản này đã bị khóa. Liên hệ shop nếu cần hỗ trợ.";
 
 type LeanUser = UserDoc & { _id: Types.ObjectId; createdAt: Date };
 
@@ -24,6 +27,7 @@ function toDTO(doc: LeanUser): UserDTO {
     avatarUrl: doc.avatarUrl ?? null,
     hasPassword: !!doc.passwordHash,
     hasGoogle: !!doc.googleSub,
+    blocked: !!doc.isBlocked,
     sessionVersion: doc.sessionVersion ?? 0,
     address: a ? { name: a.name, phone: a.phone, province: a.province, ward: a.ward, address: a.address } : null,
     wishlist: (doc.wishlist ?? []).map((id) => id.toString()),
@@ -70,6 +74,7 @@ export async function loginWithPassword(id: Identifier, password: string, now = 
   await connectDb();
   const doc = await User.findOne(byIdentifier(id)).lean<LeanUser>();
   if (!doc || !doc.passwordHash) throw new ServiceError("Sai thông tin đăng nhập.", "password");
+  if (doc.isBlocked) throw new ServiceError(BLOCKED, "password");
 
   if (doc.lockedUntil && doc.lockedUntil > now) {
     const minutes = Math.ceil((doc.lockedUntil.getTime() - now.getTime()) / 60000);
@@ -88,7 +93,9 @@ export async function loginWithPassword(id: Identifier, password: string, now = 
     throw new ServiceError(
       locked
         ? `Bạn đã nhập sai quá nhiều lần. Thử lại sau ${LOCK_MINUTES} phút.`
-        : `Mật khẩu không đúng (còn ${MAX_FAILED_LOGINS - failed} lần thử).`,
+        : MAX_FAILED_LOGINS - failed <= 5
+          ? `Mật khẩu không đúng (còn ${MAX_FAILED_LOGINS - failed} lần thử).`
+          : "Mật khẩu không đúng.",
       "password",
     );
   }
@@ -106,6 +113,8 @@ export async function upsertGoogleUser(profile: GoogleProfile): Promise<UserDTO>
   if (linked) return toDTO(linked);
 
   const sameEmail = await User.findOne({ email: profile.email }).lean<LeanUser>();
+  // A blocked account is left as it is; the caller refuses the login.
+  if (sameEmail?.isBlocked) return toDTO(sameEmail);
   if (sameEmail) {
     // The email was typed at registration and never verified, so whoever set that password may not
     // own the mailbox: drop the password and log out other sessions before handing over the account.
@@ -189,6 +198,7 @@ export async function resetPasswordForVersion(userId: string, sessionVersion: nu
   await connectDb();
   const current = await User.findOne({ _id: userId, sessionVersion }).lean<LeanUser>();
   if (!current) throw new ServiceError(RESET_LINK_DEAD);
+  if (current.isBlocked) throw new ServiceError(BLOCKED);
   assertNotPersonal(newPassword, current);
   const doc = await User.findOneAndUpdate(
     { _id: userId, sessionVersion },
@@ -254,4 +264,26 @@ export async function adminResetPassword(userId: string): Promise<string> {
   );
   if (res.matchedCount === 0) throw new ServiceError("Không tìm thấy khách hàng");
   return temp;
+}
+
+// Blocking logs the customer out everywhere (sessionVersion) and stops every way of logging in.
+// They can still buy as a guest.
+export async function setCustomerBlocked(userId: string, blocked: boolean): Promise<void> {
+  if (!isValidObjectId(userId)) throw new ServiceError("Không tìm thấy khách hàng");
+  await connectDb();
+  const res = await User.updateOne(
+    { _id: userId },
+    blocked ? { $set: { isBlocked: true }, $inc: { sessionVersion: 1 } } : { $set: { isBlocked: false, failedLoginCount: 0, lockedUntil: null } },
+  );
+  if (res.matchedCount === 0) throw new ServiceError("Không tìm thấy khách hàng");
+}
+
+// Deletes the account and everything stored on it (address, wishlist). Their orders stay for the
+// shop's records, with the customer details given at checkout, but no longer point to an account.
+export async function deleteCustomer(userId: string): Promise<void> {
+  if (!isValidObjectId(userId)) throw new ServiceError("Không tìm thấy khách hàng");
+  await connectDb();
+  const res = await User.deleteOne({ _id: userId });
+  if (res.deletedCount === 0) throw new ServiceError("Không tìm thấy khách hàng");
+  await Order.updateMany({ user: userId }, { $set: { user: null } });
 }

@@ -1,7 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireAdmin } from "../auth/session";
-import { adminResetPassword } from "../services/users";
+import { adminResetPassword, deleteCustomer, setCustomerBlocked } from "../services/users";
 import { failedForm, text } from "./form-helpers";
 import type { FormState } from "@/lib/form-state";
 
@@ -15,4 +16,26 @@ export async function resetCustomerPasswordAction(_prev: ResetPasswordState, for
   } catch (err) {
     return failedForm(err);
   }
+}
+
+export async function setCustomerBlockedAction(id: string, blocked: boolean): Promise<FormState> {
+  await requireAdmin({ role: "owner" });
+  try {
+    await setCustomerBlocked(id, blocked);
+  } catch (err) {
+    return failedForm(err);
+  }
+  revalidatePath("/admin/customers");
+  return { ok: true };
+}
+
+export async function deleteCustomerAction(id: string): Promise<FormState> {
+  await requireAdmin({ role: "owner" });
+  try {
+    await deleteCustomer(id);
+  } catch (err) {
+    return failedForm(err);
+  }
+  revalidatePath("/admin/customers");
+  return { ok: true };
 }

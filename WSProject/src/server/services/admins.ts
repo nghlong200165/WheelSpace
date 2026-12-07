@@ -7,7 +7,8 @@ import { ServiceError } from "./errors";
 import { passwordProblem } from "@/lib/password-strength";
 import type { AdminDTO, AdminRole, StaffInput } from "@/lib/schemas/admin";
 
-const MAX_FAILED_LOGINS = 5;
+// 10 tries for admins (decision 2026-12-07), shared by passwords and 2FA codes.
+const MAX_FAILED_LOGINS = 10;
 const LOCK_MINUTES = 15;
 
 export type LeanAdmin = AdminUserDoc & { _id: Types.ObjectId; createdAt: Date };
@@ -48,8 +49,8 @@ export function assertNotLocked(doc: LeanAdmin, now: Date) {
   }
 }
 
-// Wrong passwords and wrong 2FA codes share one counter: 5 misses lock the account for 15 minutes.
-// Throws `wrongMessage` (or the lock message on the 5th miss).
+// Wrong passwords and wrong 2FA codes share one counter: 10 misses lock the account for 15 minutes.
+// Throws `wrongMessage` (or the lock message on the 10th miss).
 export async function failAttempt(doc: LeanAdmin, now: Date, wrongMessage: string, field?: string): Promise<never> {
   const failed = (doc.failedLoginCount ?? 0) + 1;
   const locked = failed >= MAX_FAILED_LOGINS;

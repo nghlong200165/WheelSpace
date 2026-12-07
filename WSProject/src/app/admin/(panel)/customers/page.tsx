@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CustomerActions } from "@/components/admin/CustomerActions";
 import { ResetPasswordButton } from "@/components/admin/ResetPasswordButton";
 import { buttonSecondary } from "@/components/ui/fields";
 import { requireAdmin } from "@/server/auth/session";
@@ -21,7 +22,8 @@ export default async function AdminCustomersPage({ searchParams }: PageProps<"/a
         <h1 className="text-[28px] font-normal">Khách hàng</h1>
         <span className="text-[13px] text-muted">
           Khách có email tự đặt lại mật khẩu qua link gửi email. Khách không có email nhắn tin cho shop → bấm &quot;Đặt lại
-          mật khẩu&quot; → gửi mật khẩu tạm cho khách qua Messenger.
+          mật khẩu&quot; → gửi mật khẩu tạm cho khách qua Messenger. Khóa: khách bị đăng xuất và không đăng nhập được, mở lại
+          bất cứ lúc nào. Xóa: xóa hẳn tài khoản khi khách yêu cầu, đơn hàng cũ vẫn giữ.
         </span>
       </div>
 
@@ -71,12 +73,19 @@ export default async function AdminCustomersPage({ searchParams }: PageProps<"/a
                 </td>
                 <td className="border-b border-line-soft px-3 py-3.5">
                   {[c.hasPassword && "Mật khẩu", c.hasGoogle && "Google"].filter(Boolean).join(", ") || "—"}
-                  {c.locked && <span className="ml-2 text-xs text-accent">(đang tạm khóa)</span>}
+                  {c.blocked ? (
+                    <span className="ml-2 text-xs font-medium text-accent">(đã khóa)</span>
+                  ) : (
+                    c.locked && <span className="ml-2 text-xs text-accent">(tạm khóa 15 phút do nhập sai mật khẩu)</span>
+                  )}
                 </td>
                 <td className="border-b border-line-soft px-3 py-3.5">{dateFormat.format(new Date(c.createdAt))}</td>
                 <td className="border-b border-line-soft px-3 py-3.5">{c.lastLoginAt ? dateFormat.format(new Date(c.lastLoginAt)) : "—"}</td>
                 <td className="border-b border-line-soft px-5 py-3.5 text-right">
-                  <ResetPasswordButton id={c.id} name={c.name} />
+                  <div className="flex flex-col items-end gap-2">
+                    {!c.blocked && <ResetPasswordButton id={c.id} name={c.name} />}
+                    <CustomerActions key={String(c.blocked)} id={c.id} name={c.name} blocked={c.blocked} />
+                  </div>
                 </td>
               </tr>
             ))}

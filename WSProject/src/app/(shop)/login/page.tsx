@@ -13,6 +13,7 @@ const ERRORS: Record<string, string> = {
   expired: "Phiên đăng nhập đã hết hạn, vui lòng thử lại.",
   failed: "Không đăng nhập được bằng Google, vui lòng thử lại.",
   not_configured: "Đăng nhập Google chưa được cấu hình.",
+  blocked: "Tài khoản này đã bị khóa. Liên hệ shop nếu cần hỗ trợ.",
 };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {

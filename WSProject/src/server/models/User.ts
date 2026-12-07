@@ -28,6 +28,8 @@ const userSchema = new Schema(
     sessionVersion: { type: Number, default: 0 },
     failedLoginCount: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
+    // Set by the shop owner (Admin → Khách hàng): no login of any kind until unblocked.
+    isBlocked: { type: Boolean, default: false },
     avatarUrl: { type: String, default: null },
     address: { type: addressSchema, default: null },
     wishlist: { type: [{ type: Schema.Types.ObjectId, ref: "Product" }], default: [] },

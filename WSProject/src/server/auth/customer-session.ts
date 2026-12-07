@@ -30,7 +30,7 @@ export async function endCustomerSession(): Promise<void> {
   (await cookies()).delete(CUSTOMER_COOKIE);
 }
 
-// The logged-in customer, or null for guests and for sessions invalidated by a password change.
+// The logged-in customer, or null for guests, blocked accounts and sessions invalidated by a password change.
 export async function getCurrentCustomer(): Promise<UserDTO | null> {
   const token = (await cookies()).get(CUSTOMER_COOKIE)?.value;
   // Token expiry is checked against the current time, so this must run at request time only.
@@ -38,7 +38,7 @@ export async function getCurrentCustomer(): Promise<UserDTO | null> {
   const session = token ? verifyCustomerToken(token, sessionSecret()) : null;
   if (!session) return null;
   const user = await getUserById(session.uid);
-  return user && user.sessionVersion === session.sv ? user : null;
+  return user && !user.blocked && user.sessionVersion === session.sv ? user : null;
 }
 
 export async function getCustomerId(): Promise<string | null> {

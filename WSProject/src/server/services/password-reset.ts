@@ -17,7 +17,7 @@ const MINUTES = PASSWORD_RESET_MAX_AGE_SECONDS / 60;
 export async function sendPasswordResetEmail(address: string): Promise<void> {
   try {
     const user = await findUserByEmail(address);
-    if (!user?.email) return;
+    if (!user?.email || user.blocked) return;
     const link = `${SITE_URL}/reset-password?token=${encodeURIComponent(createPasswordResetToken(user.id, user.sessionVersion, sessionSecret()))}`;
     const html = mailLayout({
       title: "Đặt lại mật khẩu",
@@ -47,7 +47,7 @@ export async function accountForResetLink(token: string): Promise<UserDTO | null
   const link = verifyPasswordResetToken(token, sessionSecret());
   if (!link) return null;
   const user = await getUserById(link.uid);
-  return user && user.sessionVersion === link.sv ? user : null;
+  return user && !user.blocked && user.sessionVersion === link.sv ? user : null;
 }
 
 export async function resetPasswordWithLink(token: string, newPassword: string): Promise<UserDTO> {

@@ -88,6 +88,7 @@ export type UserDTO = {
   avatarUrl: string | null;
   hasPassword: boolean;
   hasGoogle: boolean;
+  blocked: boolean;
   sessionVersion: number;
   address: SavedAddress | null;
   wishlist: string[];

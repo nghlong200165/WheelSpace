@@ -32,6 +32,6 @@ const adminUserSchema = new Schema(
 
 export type AdminUserDoc = InferSchemaType<typeof adminUserSchema>;
 
-// Replace the cached model on dev hot reload (see Product.ts).
-if (models.AdminUser) deleteModel("AdminUser");
-export const AdminUser: Model<AdminUserDoc> = model<AdminUserDoc>("AdminUser", adminUserSchema);
+// Rebuilt on dev hot reload, kept as is in production (see Product.ts).
+if (process.env.NODE_ENV !== "production" && models.AdminUser) deleteModel("AdminUser");
+export const AdminUser: Model<AdminUserDoc> = (models.AdminUser as Model<AdminUserDoc> | undefined) ?? model<AdminUserDoc>("AdminUser", adminUserSchema);

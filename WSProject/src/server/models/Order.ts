@@ -68,6 +68,6 @@ orderSchema.index({ paymentStatus: 1, paymentExpiresAt: 1 });
 
 export type OrderDoc = InferSchemaType<typeof orderSchema>;
 
-// Replace the cached model on dev hot reload (see Product.ts).
-if (models.Order) deleteModel("Order");
-export const Order: Model<OrderDoc> = model<OrderDoc>("Order", orderSchema);
+// Rebuilt on dev hot reload, kept as is in production (see Product.ts).
+if (process.env.NODE_ENV !== "production" && models.Order) deleteModel("Order");
+export const Order: Model<OrderDoc> = (models.Order as Model<OrderDoc> | undefined) ?? model<OrderDoc>("Order", orderSchema);

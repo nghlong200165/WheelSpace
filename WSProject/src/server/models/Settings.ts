@@ -41,6 +41,6 @@ const settingsSchema = new Schema(
 
 export type SettingsDoc = InferSchemaType<typeof settingsSchema>;
 
-// Replace the cached model on dev hot reload (see Product.ts).
-if (models.Settings) deleteModel("Settings");
-export const Settings: Model<SettingsDoc> = model<SettingsDoc>("Settings", settingsSchema);
+// Rebuilt on dev hot reload, kept as is in production (see Product.ts).
+if (process.env.NODE_ENV !== "production" && models.Settings) deleteModel("Settings");
+export const Settings: Model<SettingsDoc> = (models.Settings as Model<SettingsDoc> | undefined) ?? model<SettingsDoc>("Settings", settingsSchema);

@@ -30,6 +30,8 @@ productSchema.index({ name: "text", code: "text" });
 export type ProductDoc = InferSchemaType<typeof productSchema>;
 
 // Dev hot reload re-runs this file, possibly with a changed schema. Reusing the cached model would
-// keep the old schema (new fields silently dropped on save), so always replace it.
-if (models.Product) deleteModel("Product");
-export const Product: Model<ProductDoc> = model<ProductDoc>("Product", productSchema);
+// keep the old schema (new fields silently dropped on save), so dev replaces it. Production keeps
+// the first one: the build can load this module twice, and dropping the model the first copy
+// handed out leaves its queries buffering forever (they never see the connection open).
+if (process.env.NODE_ENV !== "production" && models.Product) deleteModel("Product");
+export const Product: Model<ProductDoc> = (models.Product as Model<ProductDoc> | undefined) ?? model<ProductDoc>("Product", productSchema);

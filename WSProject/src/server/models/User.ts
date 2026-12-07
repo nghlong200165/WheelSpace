@@ -43,6 +43,6 @@ userSchema.index({ googleSub: 1 }, { unique: true, ...whenString("googleSub") })
 
 export type UserDoc = InferSchemaType<typeof userSchema>;
 
-// Replace the cached model on dev hot reload (see Product.ts).
-if (models.User) deleteModel("User");
-export const User: Model<UserDoc> = model<UserDoc>("User", userSchema);
+// Rebuilt on dev hot reload, kept as is in production (see Product.ts).
+if (process.env.NODE_ENV !== "production" && models.User) deleteModel("User");
+export const User: Model<UserDoc> = (models.User as Model<UserDoc> | undefined) ?? model<UserDoc>("User", userSchema);

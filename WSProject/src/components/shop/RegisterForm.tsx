@@ -6,6 +6,7 @@ import { registerAction } from "@/server/actions/account";
 import { INITIAL_FORM_STATE } from "@/lib/form-state";
 import { MIN_PASSWORD_LENGTH, type Identifier } from "@/lib/schemas/user";
 import { FormMessage, TextField, buttonPrimary } from "@/components/ui/fields";
+import { PasswordField } from "@/components/ui/PasswordField";
 
 export function RegisterForm({ prefill, next }: { prefill: Identifier | null; next: string }) {
   const [state, formAction, pending] = useActionState(registerAction, INITIAL_FORM_STATE);
@@ -41,15 +42,14 @@ export function RegisterForm({ prefill, next }: { prefill: Identifier | null; ne
         defaultValue={prefill?.kind === "email" ? prefill.value : ""}
         error={errors.email}
       />
-      <TextField
+      <PasswordField
         label="Mật khẩu *"
         name="password"
-        type="password"
         autoComplete="new-password"
         error={errors.password}
         hint={`Tối thiểu ${MIN_PASSWORD_LENGTH} ký tự.`}
       />
-      <TextField label="Nhập lại mật khẩu *" name="confirmPassword" type="password" autoComplete="new-password" error={errors.confirmPassword} />
+      <PasswordField label="Nhập lại mật khẩu *" name="confirmPassword" autoComplete="new-password" error={errors.confirmPassword} />
 
       <FormMessage message={state.message} />
       {alreadyRegistered && (

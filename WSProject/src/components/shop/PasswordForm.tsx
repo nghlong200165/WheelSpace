@@ -4,7 +4,8 @@ import { startTransition, useActionState, type FormEvent } from "react";
 import { changePasswordAction } from "@/server/actions/account";
 import { INITIAL_FORM_STATE } from "@/lib/form-state";
 import { MIN_PASSWORD_LENGTH } from "@/lib/schemas/user";
-import { FormMessage, TextField, buttonPrimary } from "@/components/ui/fields";
+import { FormMessage, buttonPrimary } from "@/components/ui/fields";
+import { PasswordField } from "@/components/ui/PasswordField";
 
 export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const [state, formAction, pending] = useActionState(changePasswordAction, INITIAL_FORM_STATE);
@@ -24,23 +25,21 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       {hasPassword && (
-        <TextField
+        <PasswordField
           label="Mật khẩu hiện tại"
           name="currentPassword"
-          type="password"
           autoComplete="current-password"
           error={errors.currentPassword}
         />
       )}
-      <TextField
+      <PasswordField
         label="Mật khẩu mới"
         name="newPassword"
-        type="password"
         autoComplete="new-password"
         error={errors.newPassword}
         hint={`Tối thiểu ${MIN_PASSWORD_LENGTH} ký tự. Các thiết bị khác sẽ bị đăng xuất.`}
       />
-      <TextField label="Nhập lại mật khẩu mới" name="confirmPassword" type="password" autoComplete="new-password" error={errors.confirmPassword} />
+      <PasswordField label="Nhập lại mật khẩu mới" name="confirmPassword" autoComplete="new-password" error={errors.confirmPassword} />
       <FormMessage ok={state.ok} message={state.message} />
       <button type="submit" disabled={pending} className={`${buttonPrimary} self-start`}>
         {pending ? "Đang lưu…" : hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu"}

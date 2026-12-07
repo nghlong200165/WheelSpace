@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { loginStepAction, type LoginState } from "@/server/actions/account";
 import { FormMessage, TextField, buttonPrimary } from "@/components/ui/fields";
+import { PasswordField } from "@/components/ui/PasswordField";
 
 const INITIAL: LoginState = { step: "identifier" };
 
@@ -81,10 +82,9 @@ function LoginSteps({
 
       {state.step === "password" && (
         <>
-          <TextField
+          <PasswordField
             label="Mật khẩu"
             name="password"
-            type="password"
             autoComplete="current-password"
             autoFocus
             error={errors.password}

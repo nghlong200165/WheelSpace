@@ -3,6 +3,7 @@
 import { startTransition, useActionState, type FormEvent } from "react";
 import { changeOwnPasswordAction, renameSelfAction } from "@/server/actions/admins";
 import { FormMessage, TextField, buttonPrimary } from "@/components/ui/fields";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { INITIAL_FORM_STATE } from "@/lib/form-state";
 
 // Submit through a transition so React does not reset the form when validation fails.
@@ -34,25 +35,22 @@ export function AdminPasswordForm({ email }: { email: string }) {
     <form onSubmit={submitWith(formAction)} className="flex flex-col gap-5">
       {/* Lets password managers save the new password under the right account. */}
       <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
-      <TextField
+      <PasswordField
         label="Mật khẩu hiện tại"
         name="currentPassword"
-        type="password"
         autoComplete="current-password"
         error={errors.currentPassword}
       />
-      <TextField
+      <PasswordField
         label="Mật khẩu mới"
         name="newPassword"
-        type="password"
         autoComplete="new-password"
         hint="Tối thiểu 8 ký tự"
         error={errors.newPassword}
       />
-      <TextField
+      <PasswordField
         label="Nhập lại mật khẩu mới"
         name="confirmPassword"
-        type="password"
         autoComplete="new-password"
         error={errors.confirmPassword}
       />

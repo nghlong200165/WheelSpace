@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { loginAction } from "@/server/actions/auth";
 import { INITIAL_FORM_STATE } from "@/lib/form-state";
 import { FormMessage, TextField, buttonPrimary } from "@/components/ui/fields";
+import { PasswordField } from "@/components/ui/PasswordField";
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, INITIAL_FORM_STATE);
@@ -21,10 +22,9 @@ export function LoginForm() {
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <input type="hidden" name="next" value={next} />
       <TextField label="Email" name="email" type="email" autoComplete="username" required error={state.fieldErrors?.email} />
-      <TextField
+      <PasswordField
         label="Mật khẩu"
         name="password"
-        type="password"
         autoComplete="current-password"
         required
         error={state.fieldErrors?.password}

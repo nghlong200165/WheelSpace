@@ -2,12 +2,12 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 
 // Shared form controls (admin + account forms), styled after the wireframe.
 
-const control =
+export const control =
   "w-full border border-line bg-surface px-3.5 text-sm text-ink outline-none transition-colors focus:border-ink aria-invalid:border-accent";
 
-type FieldProps = { label: string; name: string; error?: string; hint?: ReactNode };
+export type FieldProps = { label: string; name: string; error?: string; hint?: ReactNode };
 
-function FieldShell({ label, name, error, hint, children }: FieldProps & { children: ReactNode }) {
+export function FieldShell({ label, name, error, hint, children }: FieldProps & { children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={name} className="text-[13px]">

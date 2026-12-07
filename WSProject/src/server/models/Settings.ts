@@ -18,6 +18,8 @@ const settingsSchema = new Schema(
     messengerUrl: { type: String, default: "" },
     contactPhone: { type: String, default: "" },
     contactEmail: { type: String, default: "" },
+    zaloPhone: { type: String, default: "" },
+    instagramUsername: { type: String, default: "" },
     codEnabled: { type: Boolean, default: true },
     transferEnabled: { type: Boolean, default: false },
     bankName: { type: String, default: "" },

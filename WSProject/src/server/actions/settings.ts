@@ -17,6 +17,8 @@ export async function saveSettingsAction(_prev: FormState, formData: FormData): 
     messengerUrl: text(formData, "messengerUrl").trim(),
     contactPhone: text(formData, "contactPhone"),
     contactEmail: text(formData, "contactEmail").trim(),
+    zaloPhone: text(formData, "zaloPhone"),
+    instagramUsername: text(formData, "instagramUsername"),
     codEnabled: checkbox(formData, "codEnabled"),
     transferEnabled: checkbox(formData, "transferEnabled"),
     bankName: text(formData, "bankName"),

@@ -16,6 +16,17 @@ export const settingsInputSchema = z.object({
   ]),
   contactPhone: z.string().trim().max(20),
   contactEmail: z.union([z.email("Email không hợp lệ"), z.literal("")]),
+  // Footer "Nhắn shop": chat on Zalo (zalo.me/<number>) and Instagram DM (ig.me/m/<username>).
+  zaloPhone: z
+    .string()
+    .transform((v) => v.replace(/[\s.()-]/g, "").replace(/^\+84/, "0"))
+    .pipe(z.union([z.string().regex(/^0\d{9}$/, "Số Zalo gồm 10 chữ số, ví dụ 0981 313 142"), z.literal("")])),
+  instagramUsername: z
+    .string()
+    .trim()
+    // Accepts "@name" or a pasted profile link.
+    .transform((v) => v.replace(/^(https?:\/\/)?(www\.)?(instagram\.com|ig\.me\/m)\//i, "").replace(/^@/, "").replace(/[/?#].*$/, ""))
+    .pipe(z.union([z.string().regex(/^[A-Za-z0-9._]{1,30}$/, "Tên Instagram chỉ gồm chữ, số, dấu chấm và gạch dưới"), z.literal("")])),
   codEnabled: z.boolean(),
   transferEnabled: z.boolean(),
   // Shown next to the QR code at checkout so the customer can also type the transfer by hand.
@@ -43,6 +54,8 @@ export const DEFAULT_SETTINGS: SettingsDTO = {
   messengerUrl: "",
   contactPhone: "",
   contactEmail: "",
+  zaloPhone: "",
+  instagramUsername: "",
   codEnabled: true,
   // Off until the owner uploads the bank QR code.
   transferEnabled: false,

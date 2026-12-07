@@ -17,6 +17,8 @@ export async function getSettings(): Promise<SettingsDTO> {
     messengerUrl: doc.messengerUrl ?? "",
     contactPhone: doc.contactPhone ?? "",
     contactEmail: doc.contactEmail ?? "",
+    zaloPhone: doc.zaloPhone ?? "",
+    instagramUsername: doc.instagramUsername ?? "",
     codEnabled: doc.codEnabled ?? true,
     transferEnabled: doc.transferEnabled ?? false,
     bankName: doc.bankName ?? "",

@@ -48,7 +48,7 @@ export function SettingsForm({ settings }: { settings: SettingsDTO }) {
         </div>
       </Panel>
 
-      <Panel title="LIÊN HỆ & MESSENGER">
+      <Panel title="LIÊN HỆ & NHẮN TIN">
         <TextField
           label="Link Messenger / Facebook page"
           name="messengerUrl"
@@ -61,6 +61,23 @@ export function SettingsForm({ settings }: { settings: SettingsDTO }) {
         <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
           <TextField label="Số điện thoại" name="contactPhone" type="tel" defaultValue={settings.contactPhone} error={errors.contactPhone} />
           <TextField label="Email" name="contactEmail" type="email" defaultValue={settings.contactEmail} error={errors.contactEmail} />
+          <TextField
+            label="Số Zalo"
+            name="zaloPhone"
+            type="tel"
+            defaultValue={settings.zaloPhone}
+            placeholder="0981 313 142"
+            hint='Hiện ở mục "Nhắn shop" cuối trang.'
+            error={errors.zaloPhone}
+          />
+          <TextField
+            label="Tài khoản Instagram"
+            name="instagramUsername"
+            defaultValue={settings.instagramUsername}
+            placeholder="ten_tai_khoan"
+            hint="Tên hoặc link trang Instagram, để khách bấm nhắn tin."
+            error={errors.instagramUsername}
+          />
         </div>
       </Panel>
 

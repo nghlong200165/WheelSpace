@@ -191,6 +191,7 @@ Env được validate trong `src/server/env.ts`. Thêm biến mới thì cập n
 
 <!-- Mới nhất ở trên. Mỗi phiên 2–4 dòng: đã làm gì, còn dở gì. -->
 
+- **2026-12-07:** Vercel không build được từ commit `3a22cac` (web thật kẹt ở `7e2e712`): trang 404 chung `app/not-found.tsx` là route tĩnh mà đọc DB lúc build → `buffering timed out` (giống sitemap 27/11). Sửa: phần cần DB bọc `<Suspense>` + `await connection()`. Atlas vẫn ổn (IP `0.0.0.0/0`, DNS/TLS nhanh).
 - **2026-12-04:** Thông tin người bán ở footer (ô `ownerName` mới). Thêm `TELEGRAM_CHAT_ID` (nhóm) lên Vercel, trước đó thiếu nên đơn không báo. Tra đơn chỉ bằng mã; email cho khách qua Gmail (chờ chủ dự án tạo mật khẩu ứng dụng).
 - **2026-12-04:** Làm đẹp thêm giao diện.
   - Hero có hàng số liệu thật (mẫu có sẵn, số hãng). Trang chủ thêm mục "02 — Mua theo hãng xe" (ô ảnh, `getBrandShowcase`).

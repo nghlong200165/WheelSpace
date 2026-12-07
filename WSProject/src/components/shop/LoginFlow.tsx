@@ -110,16 +110,19 @@ function LoginSteps({
       )}
 
       {state.step === "password" && (
-        <p className="text-[13px] text-muted">
-          Quên mật khẩu?{" "}
+        <p className="text-[13px] leading-relaxed text-muted">
+          <Link href={`/forgot-password?id=${encodeURIComponent(state.identifier ?? "")}`} className="underline">
+            Quên mật khẩu?
+          </Link>{" "}
+          Đặt lại qua email. Tài khoản không có email thì{" "}
           {messengerUrl ? (
             <a href={messengerUrl} target="_blank" rel="noopener noreferrer" className="underline">
-              Nhắn tin cho shop
+              nhắn tin cho shop
             </a>
           ) : (
-            "Liên hệ shop"
-          )}{" "}
-          để được đặt lại.
+            "liên hệ shop"
+          )}
+          .
         </p>
       )}
 

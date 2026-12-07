@@ -20,7 +20,8 @@ export default async function AdminCustomersPage({ searchParams }: PageProps<"/a
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[28px] font-normal">Khách hàng</h1>
         <span className="text-[13px] text-muted">
-          Khách quên mật khẩu nhắn tin cho shop → bấm &quot;Đặt lại mật khẩu&quot; → gửi mật khẩu tạm cho khách qua Messenger.
+          Khách có email tự đặt lại mật khẩu qua link gửi email. Khách không có email nhắn tin cho shop → bấm &quot;Đặt lại
+          mật khẩu&quot; → gửi mật khẩu tạm cho khách qua Messenger.
         </span>
       </div>
 

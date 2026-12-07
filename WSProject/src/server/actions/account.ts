@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { endCustomerSession, getCurrentCustomer, getCustomerId, startCustomerSession } from "../auth/customer-session";
 import { safeNextPath } from "../auth/google";
+import { resetPasswordWithLink, sendPasswordResetEmail } from "../services/password-reset";
 import { hitRateLimit } from "../services/rate-limit";
 import {
   changePassword,
@@ -17,8 +19,10 @@ import {
 import { failedForm, invalidForm, text } from "./form-helpers";
 import {
   addressInputSchema,
+  emailSchema,
   parseIdentifier,
   passwordChangeSchema,
+  passwordResetSchema,
   registerInputSchema,
 } from "@/lib/schemas/user";
 import type { FormState } from "@/lib/form-state";
@@ -92,7 +96,45 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
     return failedForm(err);
   }
   await startCustomerSession(user);
-  redirect(safeNextPath(text(formData, "next")));
+  // A new customer lands on the home page, unless they came from a page to go back to (e.g. checkout).
+  const next = safeNextPath(text(formData, "next"));
+  redirect(next === "/account" ? "/" : next);
+}
+
+// --- Forgot password
+
+const RESET_SENT =
+  "Nếu email này có tài khoản, link đặt lại mật khẩu đã được gửi. Kiểm tra hộp thư (cả mục Spam), link dùng được trong 30 phút.";
+
+export async function requestPasswordResetAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (hitRateLimit(`reset:${await clientIp()}`, 5, 60 * 60_000)) return { message: TOO_MANY };
+  const parsed = emailSchema.safeParse(text(formData, "email"));
+  if (!parsed.success) return { fieldErrors: { email: parsed.error.issues[0].message } };
+
+  // Same answer whether or not the email has an account, and the mail goes out after the response,
+  // so neither the message nor the timing tells. At most 3 mails per address an hour.
+  if (!hitRateLimit(`reset-mail:${parsed.data}`, 3, 60 * 60_000)) after(() => sendPasswordResetEmail(parsed.data));
+  return { ok: true, message: RESET_SENT };
+}
+
+export async function resetPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (hitRateLimit(`reset-set:${await clientIp()}`, 10, 10 * 60_000)) return { message: TOO_MANY };
+  const parsed = passwordResetSchema.safeParse({
+    token: text(formData, "token"),
+    newPassword: text(formData, "newPassword"),
+    confirmPassword: text(formData, "confirmPassword"),
+  });
+  if (!parsed.success) return invalidForm(parsed.error);
+
+  let user;
+  try {
+    user = await resetPasswordWithLink(parsed.data.token, parsed.data.newPassword);
+  } catch (err) {
+    return failedForm(err);
+  }
+  // Other devices were logged out by the reset; this one starts signed in.
+  await startCustomerSession(user);
+  redirect("/account");
 }
 
 // --- Account page

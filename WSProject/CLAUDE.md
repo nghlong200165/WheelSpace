@@ -107,11 +107,11 @@ npm run db:down        # Tắt MongoDB
   - **SĐT/email + mật khẩu.** Trang `/login` có 2 bước: nhập SĐT/email trước, đã có tài khoản thì hỏi mật khẩu, chưa có thì sang `/register` với giá trị điền sẵn.
   - **Google.** Luồng OAuth (PKCE + state) tự viết trong `services/google-oauth.ts` và `app/auth/google/`, không dùng thư viện.
 - [2026-11-25] Quy tắc tài khoản khách:
-  - Đăng ký gồm họ tên + SĐT (bắt buộc) + mật khẩu (≥ 8 ký tự), email không bắt buộc. Chưa có OTP nên SĐT/email chưa xác minh.
+  - Đăng ký gồm họ tên + SĐT (bắt buộc) + mật khẩu (≥ 8 ký tự), email không bắt buộc (bắt buộc từ 2026-12-07). Chưa có OTP nên SĐT/email chưa xác minh.
   - Mật khẩu băm bằng scrypt (`services/password.ts`). Sai 5 lần thì khóa 15 phút (lưu trong DB). Ngoài ra có giới hạn số request theo IP (in-memory).
   - Google gộp vào tài khoản có cùng email. Nếu email đó chưa xác minh và tài khoản có mật khẩu thì **xóa mật khẩu và tăng `sessionVersion`**, để chặn trường hợp kẻ xấu đăng ký trước bằng email của người khác.
   - Cookie `ws_session` chứa `uid` + `sv` (sessionVersion). Đổi hoặc đặt lại mật khẩu thì tăng `sv`, mọi phiên cũ bị đăng xuất.
-  - Quên mật khẩu: khách nhắn Messenger, admin vào `/admin/customers` để đặt lại và nhận mật khẩu tạm (chỉ hiện 1 lần).
+  - Quên mật khẩu: khách nhắn Messenger, admin vào `/admin/customers` để đặt lại và nhận mật khẩu tạm (chỉ hiện 1 lần). Từ 2026-12-07 chỉ còn dùng cho tài khoản không có email, xem mục 2026-12-07.
   - Khách đăng nhập có thêm lịch sử đơn, địa chỉ lưu sẵn, wishlist. "Báo khi có hàng" chưa làm vì cần dịch vụ gửi email.
   - Bước tra SĐT/email cho người khác biết số đó đã có tài khoản hay chưa. Đây là đánh đổi của kiểu đăng nhập 2 bước, đã giới hạn số lần tra theo IP.
 - [2026-11-25] Giỏ hàng lưu ở localStorage (phương án A), không đồng bộ server. Khi đặt hàng, server tính lại giá + phí ship và trừ kho atomic. Không giữ hàng khi còn nằm trong giỏ.
@@ -138,6 +138,13 @@ npm run db:down        # Tắt MongoDB
 - [2026-12-04] **Thống kê doanh thu** `/admin/stats`, chỉ chủ shop. Không cần cổng thanh toán: tính từ đơn trong DB. Doanh thu = tiền hàng (`subtotal`, không gồm ship) của đơn không hủy, theo ngày đặt (giờ VN, `src/lib/stats.ts`). "Đã thu" = đã đánh dấu thu tiền, hoặc COD đã hoàn tất; còn lại là "chờ thu". Khoảng: hôm nay, 7 ngày, 30 ngày (mặc định), tháng này, tháng trước; so với kỳ trước cùng độ dài. Có biểu đồ theo ngày, bán chạy, theo tỉnh, theo cách thanh toán, việc cần xử lý.
 - [2026-12-04] **Trang Giới thiệu shop** `/about`, chỉ chủ shop sửa ở `/admin/about`: đoạn giới thiệu, tối đa 6 ảnh (ảnh đầu là ảnh bìa), địa chỉ, giờ mở cửa, link Google Maps, tên hộ kinh doanh, mã số thuế. Lưu trong `settings.about` (cache tag `settings`). Ô trống thì ẩn. Mã số thuế không hiện ở chân trang (chủ dự án chọn). Liên hệ lấy từ Cài đặt.
 - [2026-12-04] **Tra đơn chỉ bằng mã đơn** (bỏ SĐT, chủ dự án chọn; giữ độ dài mã cũ, giới hạn 10 lần/15 phút/IP như trước). Kết quả vẫn che SĐT. `/order-lookup?code=…` tự điền và tra luôn (link trong email). **Email bắt buộc khi đặt hàng.**
+- [2026-12-07] **Khách tự đặt lại mật khẩu qua email; email bắt buộc khi đăng ký.**
+  - Luồng: `/forgot-password` → link qua Gmail → `/reset-password?token=`.
+  - Token ký HMAC, chứa `uid` + `sessionVersion` (`auth/token.ts`), sống 30 phút. Đặt xong thì tăng `sv`, nên link chỉ dùng 1 lần và các máy khác bị đăng xuất. Máy đang đặt được đăng nhập luôn.
+  - Đặt lại thành công thì `emailVerified = true` (chứng minh có hộp thư).
+  - Luôn trả lời giống nhau dù email có tài khoản hay không, gửi bằng `after()`. Giới hạn 5 yêu cầu/giờ/IP và 3 mail/giờ/email.
+  - `services/password-reset.ts`; khung email dùng chung ở `services/mail-layout.ts`.
+  - Tài khoản cũ không có email vẫn nhờ admin đặt lại như trước.
 - [2026-12-04] **Email cho khách qua Gmail của shop** (`EMAIL_PROVIDER=gmail`, nodemailer SMTP + mật khẩu ứng dụng; miễn phí, không cần tên miền). Gửi khi đặt hàng (món, tổng, địa chỉ, hướng dẫn CK) và khi admin chuyển bước / hủy đơn (kèm lý do); hoàn tác không gửi. `services/customer-emails.ts`, gọi bằng `after()`, không bao giờ throw. `npm run check:email -- <địa chỉ>` gửi thử.
 - [2026-12-04] Chat hỗ trợ = nút nổi mở link Messenger/fanpage nhập ở Cài đặt (đã có sẵn, `MessengerButton`). Không làm chat trên web, không Zalo, không widget ngoài.
 - [2026-12-04] **Trang chính sách cố định trong code** (`src/lib/policies.ts`, chủ dự án không cần sửa trong admin): `/policies` + `returns`, `shipping`, `payment`, `privacy`. Đổi trả 7 ngày chỉ khi lỗi/giao sai/hư do vận chuyển, bắt buộc video mở hộp, shop chịu ship 2 chiều khi lỗi; hàng Lướt/Used chỉ khi khác mô tả; COD được xem bên ngoài, không bóc seal. Link ở footer, trang thanh toán, sitemap. Chưa có thông tin hộ kinh doanh (tên, địa chỉ, MST) cho đăng ký Bộ Công Thương.

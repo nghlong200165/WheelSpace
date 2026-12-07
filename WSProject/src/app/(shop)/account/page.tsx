@@ -85,7 +85,7 @@ async function AccountContent() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-5">
+        <div id="orders" className="flex scroll-mt-32 flex-col gap-5">
           <div className="flex flex-col gap-1.5">
             <h2 className="text-xs font-medium tracking-eyebrow">ĐƠN HÀNG</h2>
             <p className="text-sm text-muted">Các đơn bạn đặt khi đã đăng nhập sẽ hiện ở đây.</p>
@@ -122,7 +122,7 @@ async function AccountContent() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-6">
+      <section id="wishlist" className="flex scroll-mt-32 flex-col gap-6">
         <div className="flex flex-col gap-1.5">
           <h2 className="text-xs font-medium tracking-eyebrow">WISHLIST ({wishlist.length})</h2>
           <p className="text-sm text-muted">Mẫu bạn đã lưu. Mẫu hết hàng có thể nhắn tin để order.</p>

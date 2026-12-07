@@ -23,6 +23,8 @@ export function parseIdentifier(input: string): Identifier | null {
   return /^0\d{9}$/.test(phone) ? { kind: "phone", value: phone } : null;
 }
 
+export const emailSchema = z.string().trim().toLowerCase().min(1, "Nhập email").pipe(z.email("Email không hợp lệ"));
+
 const passwordSchema = z
   .string()
   .min(MIN_PASSWORD_LENGTH, `Mật khẩu tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`)
@@ -32,17 +34,22 @@ export const registerInputSchema = z
   .object({
     name: z.string().trim().min(1, "Nhập họ tên").max(120),
     phone: z.string().transform(normalizePhone).pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại không hợp lệ")),
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .pipe(z.union([z.email("Email không hợp lệ"), z.literal("")])),
+    // Required since 2026-12-07: it is where the forgot-password link goes.
+    email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
   })
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Mật khẩu nhập lại không khớp" });
 
 export type RegisterInput = z.infer<typeof registerInputSchema>;
+
+export const passwordResetSchema = z
+  .object({
+    token: z.string().min(1),
+    newPassword: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, { path: ["confirmPassword"], message: "Mật khẩu nhập lại không khớp" });
 
 export const passwordChangeSchema = z
   .object({

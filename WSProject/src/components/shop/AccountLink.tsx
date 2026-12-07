@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentCustomer } from "@/server/auth/customer-session";
+import { AccountMenu } from "./AccountMenu";
 import { UserIcon } from "./icons";
 
 // Reads the session cookie, so it renders behind a Suspense boundary in the header.
@@ -14,12 +15,7 @@ export async function AccountLink() {
     );
   }
   const firstName = user.name.trim().split(/\s+/).pop() ?? user.name;
-  return (
-    <Link href="/account" className="flex items-center gap-2 p-3 text-[13px] sm:px-0 sm:py-3" aria-label={`Tài khoản của ${user.name}`}>
-      <UserIcon />
-      <span className="sr-only sm:not-sr-only sm:max-w-24 sm:truncate">{firstName}</span>
-    </Link>
-  );
+  return <AccountMenu name={user.name} firstName={firstName} />;
 }
 
 export function AccountLinkFallback() {

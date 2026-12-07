@@ -1,6 +1,7 @@
 import "server-only";
 import { email } from "../integrations/email";
 import { getOrderForAdmin } from "./orders";
+import { SITE_LINK, esc, mailLayout, para } from "./mail-layout";
 import { getSettings } from "./settings";
 import { formatVnd } from "@/lib/format";
 import { PAYMENT_METHOD_LABELS, type OrderStatus } from "@/lib/schemas/order";
@@ -12,10 +13,6 @@ import { SITE_URL } from "@/lib/site-url";
 type Order = NonNullable<Awaited<ReturnType<typeof getOrderForAdmin>>>;
 type Mail = { subject: string; text: string; html: string };
 
-function esc(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
 const lookupUrl = (code: string) => `${SITE_URL}/order-lookup?code=${encodeURIComponent(code)}`;
 
 // What the customer hears for each step the shop can move the order to.
@@ -26,20 +23,15 @@ const STATUS_NEWS: Partial<Record<OrderStatus, { subject: string; line: string }
   cancelled: { subject: "đã bị hủy", line: "Đơn hàng của bạn đã bị hủy." },
 };
 
-// Shared frame: plain, light layout with inline styles (mail apps ignore stylesheets).
+// Every order email ends with a button to the order's lookup page.
 function layout(title: string, body: string, code: string): string {
-  return `<!doctype html><html lang="vi"><body style="margin:0;background:#f6f5f2;font-family:Arial,Helvetica,sans-serif;color:#121212">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5f2;padding:32px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;padding:32px 28px">
-<tr><td style="font-size:13px;letter-spacing:4px;font-weight:bold;padding-bottom:28px">WHEELSPACE</td></tr>
-<tr><td style="font-size:24px;line-height:1.3;padding-bottom:20px">${title}</td></tr>
-${body}
-<tr><td style="padding:28px 0 8px"><a href="${lookupUrl(code)}" style="display:inline-block;background:#121212;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;padding:14px 24px">TRA CỨU ĐƠN ${esc(code)}</a></td></tr>
-<tr><td style="font-size:12px;line-height:1.6;color:#6b6b6b;padding-top:24px;border-top:1px solid #e6e4de">Bạn nhận email này vì đã đặt hàng tại <a href="${SITE_URL}" style="color:#6b6b6b">WheelSpace</a>. Cần hỗ trợ, chỉ cần trả lời email này.</td></tr>
-</table></td></tr></table></body></html>`;
+  return mailLayout({
+    title,
+    body,
+    button: { href: lookupUrl(code), label: `TRA CỨU ĐƠN ${code}` },
+    footnote: `Bạn nhận email này vì đã đặt hàng tại ${SITE_LINK}. Cần hỗ trợ, chỉ cần trả lời email này.`,
+  });
 }
-
-const para = (html: string) => `<tr><td style="font-size:15px;line-height:1.6;padding-bottom:16px">${html}</td></tr>`;
 
 function itemsTable(order: Order): string {
   const rows = order.items

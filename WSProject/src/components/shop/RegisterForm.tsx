@@ -34,13 +34,14 @@ export function RegisterForm({ prefill, next }: { prefill: Identifier | null; ne
         hint="Dùng để đăng nhập và liên hệ giao hàng."
       />
       <TextField
-        label={prefill?.kind === "email" ? "Email *" : "Email (không bắt buộc)"}
+        label="Email *"
         name="email"
         type="email"
         autoComplete="email"
-        required={prefill?.kind === "email"}
+        required
         defaultValue={prefill?.kind === "email" ? prefill.value : ""}
         error={errors.email}
+        hint="Dùng để đăng nhập, nhận email đơn hàng và lấy lại mật khẩu khi quên."
       />
       <PasswordField
         label="Mật khẩu *"

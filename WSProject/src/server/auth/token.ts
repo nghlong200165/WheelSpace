@@ -82,3 +82,19 @@ export function verifyCustomerToken(token: string, secret: string, now = Date.no
     ? { uid: payload.uid, sv: payload.sv }
     : null;
 }
+
+// Forgot-password link sent by email. Setting the new password bumps sessionVersion, so the link
+// works once, and any other password change kills links sent before it.
+export const PASSWORD_RESET_MAX_AGE_SECONDS = 30 * 60;
+type PasswordResetPayload = { kind: "password-reset"; uid: string; sv: number };
+
+export function createPasswordResetToken(userId: string, sessionVersion: number, secret: string, now = Date.now()): string {
+  return signToken<PasswordResetPayload>({ kind: "password-reset", uid: userId, sv: sessionVersion }, PASSWORD_RESET_MAX_AGE_SECONDS, secret, now);
+}
+
+export function verifyPasswordResetToken(token: string, secret: string, now = Date.now()): { uid: string; sv: number } | null {
+  const payload = verifyToken<PasswordResetPayload>(token, secret, now);
+  return payload?.kind === "password-reset" && typeof payload.uid === "string" && typeof payload.sv === "number"
+    ? { uid: payload.uid, sv: payload.sv }
+    : null;
+}

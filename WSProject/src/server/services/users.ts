@@ -53,7 +53,7 @@ export async function registerUser(input: RegisterInput): Promise<UserDTO> {
     const doc = await User.create({
       name: input.name,
       phone: input.phone,
-      email: input.email || undefined,
+      email: input.email,
       passwordHash: await hashPassword(input.password),
     });
     return toDTO(doc.toObject() as LeanUser);
@@ -166,6 +166,33 @@ export async function changePassword(userId: string, currentPassword: string, ne
   return updated?.sessionVersion ?? 0;
 }
 
+// --- Forgot password (link by email, see services/password-reset.ts)
+
+export async function findUserByEmail(email: string): Promise<UserDTO | null> {
+  await connectDb();
+  const doc = await User.findOne({ email }).lean<LeanUser>();
+  return doc ? toDTO(doc) : null;
+}
+
+// Only while sessionVersion still matches the link: a used or outdated link changes nothing.
+// Opening the link proves the mailbox is theirs, so the email counts as verified from now on.
+export async function resetPasswordForVersion(userId: string, sessionVersion: number, newPassword: string): Promise<UserDTO> {
+  if (!isValidObjectId(userId)) throw new ServiceError(RESET_LINK_DEAD);
+  await connectDb();
+  const doc = await User.findOneAndUpdate(
+    { _id: userId, sessionVersion },
+    {
+      $set: { passwordHash: await hashPassword(newPassword), emailVerified: true, failedLoginCount: 0, lockedUntil: null },
+      $inc: { sessionVersion: 1 },
+    },
+    { returnDocument: "after" },
+  ).lean<LeanUser>();
+  if (!doc) throw new ServiceError(RESET_LINK_DEAD);
+  return toDTO(doc);
+}
+
+export const RESET_LINK_DEAD = "Link đặt lại mật khẩu đã hết hạn hoặc đã được dùng. Hãy gửi lại link mới.";
+
 // Adds or removes a visible product; returns whether it is now in the wishlist.
 export async function toggleWishlist(userId: string, productId: string): Promise<boolean> {
   if (!isValidObjectId(productId)) throw new ServiceError("Không tìm thấy sản phẩm");
@@ -205,7 +232,7 @@ export async function listCustomersForAdmin(q = ""): Promise<AdminCustomerDTO[]>
   }));
 }
 
-// Forgot-password flow for the demo: the shop resets it and sends the temp password via Messenger.
+// For accounts without an email (no reset link possible): the shop resets it and sends the temp password via Messenger.
 export async function adminResetPassword(userId: string): Promise<string> {
   if (!isValidObjectId(userId)) throw new ServiceError("Không tìm thấy khách hàng");
   await connectDb();

@@ -5,13 +5,14 @@ import { Suspense } from "react";
 import { RoadLoader } from "@/components/motion/MiniCar";
 import { AdminEditProductLink } from "@/components/shop/AdminBar";
 import { AddToCart } from "@/components/shop/AddToCart";
-import { ProductCard, RarityBadge } from "@/components/shop/ProductCard";
+import { PreorderBadge, ProductCard, RarityBadge } from "@/components/shop/ProductCard";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { WishlistButton } from "@/components/shop/WishlistButton";
 import { WishlistSlot } from "@/components/shop/WishlistSlot";
 import { ChatIcon } from "@/components/shop/icons";
 import { getProductBySlug, getRelatedProducts, getStoreSettings } from "@/server/queries/storefront";
 import { formatVnd } from "@/lib/format";
+import { etaLabel } from "@/lib/preorder";
 import { productHref, productSlug } from "@/lib/slug";
 import { CONDITION_LABELS, RARITY_LABELS, type ProductDTO } from "@/lib/schemas/product";
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
   const product = await loadProduct(params);
   if (!product) return { title: "Không tìm thấy sản phẩm" };
   const description = `${product.brand} · ${product.code} · ${CONDITION_LABELS[product.condition]} · ${formatVnd(product.price)}${
-    product.stock === 0 ? " · Nhận order" : ""
+    product.isPreorder ? ` · Pre-order, dự kiến về ${etaLabel(product.preorderEta)}` : !product.inStock ? " · Nhận order" : ""
   }`;
   return {
     title: `${product.name} · ${product.code}`,
@@ -58,7 +59,8 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
   if (!product) notFound();
   const href = productHref(product);
   const [related, settings] = await Promise.all([getRelatedProducts(product, 4), getStoreSettings()]);
-  const soldOut = product.stock === 0;
+  const soldOut = !product.inStock;
+  const eta = etaLabel(product.preorderEta);
 
   return (
     <>
@@ -95,6 +97,7 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
           <div className="flex flex-col gap-3.5">
             <div className="flex flex-wrap gap-2">
               <RarityBadge rarity={product.rarity} />
+              {product.isPreorder && <PreorderBadge product={product} />}
               <span className="border border-ink px-2.5 py-0.75 text-tag tracking-eyebrow">
                 {CONDITION_LABELS[product.condition].toUpperCase()}
               </span>
@@ -107,14 +110,39 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
           </div>
 
           <div className="flex flex-col gap-5 border-y border-line py-7">
-            {soldOut ? (
+            {product.isPreorder ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5 border-l-2 border-ink bg-surface px-4 py-3.5">
+                  <span className="text-xs tracking-eyebrow text-muted">PRE-ORDER · HÀNG CHƯA VỀ</span>
+                  <span className="text-[15px]">
+                    Dự kiến về: <strong className="font-medium">{eta}</strong>
+                  </span>
+                  <span className="text-[13px] leading-relaxed text-muted">
+                    Theo lịch của hãng, có thể về trễ hơn. Shop giao ngay khi hàng về và báo bạn qua email.
+                  </span>
+                </div>
+                {soldOut ? (
+                  <SoldOutBox
+                    messengerUrl={settings.messengerUrl}
+                    phone={settings.contactPhone}
+                    status="● Đã hết suất pre-order"
+                    text="Nhắn tin để shop báo khi có thêm suất hoặc khi hàng về."
+                  />
+                ) : (
+                  <>
+                    <span className="text-[13px] text-success">● Đang nhận đặt trước</span>
+                    <AddToCart productId={product.id} preorder />
+                  </>
+                )}
+              </div>
+            ) : soldOut ? (
               <SoldOutBox messengerUrl={settings.messengerUrl} phone={settings.contactPhone} />
             ) : (
               <>
                 <span className="text-[13px] text-success">
-                  ● Còn {product.stock} chiếc{product.stock === 1 ? " (chiếc cuối cùng)" : ""}
+                  ● Còn hàng, giao ngay
                 </span>
-                <AddToCart productId={product.id} stock={product.stock} />
+                <AddToCart productId={product.id} />
               </>
             )}
             <Suspense fallback={<WishlistButton productId={product.id} saved={false} loginNext={href} />}>
@@ -166,6 +194,7 @@ function ProductFacts({ product }: { product: ProductDTO }) {
     ["Tình trạng", CONDITION_LABELS[product.condition]],
   ];
   if (product.conditionNote) rows.push(["Ghi chú", product.conditionNote]);
+  if (product.isPreorder) rows.push(["Dự kiến về", `${etaLabel(product.preorderEta)} (pre-order)`]);
   return (
     <dl className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-3.5 text-sm">
       {rows.map(([label, value]) => (
@@ -178,13 +207,21 @@ function ProductFacts({ product }: { product: ProductDTO }) {
   );
 }
 
-function SoldOutBox({ messengerUrl, phone }: { messengerUrl: string; phone: string }) {
+function SoldOutBox({
+  messengerUrl,
+  phone,
+  status = "● Tạm hết hàng",
+  text = "Mẫu này có thể order. Nhắn tin để chúng tôi kiểm tra nguồn hàng, giá và thời gian về.",
+}: {
+  messengerUrl: string;
+  phone: string;
+  status?: string;
+  text?: string;
+}) {
   return (
     <div className="flex flex-col gap-4">
-      <span className="text-[13px] text-muted">● Tạm hết hàng</span>
-      <p className="text-sm leading-relaxed text-muted">
-        Mẫu này có thể order. Nhắn tin để chúng tôi kiểm tra nguồn hàng, giá và thời gian về.
-      </p>
+      <span className="text-[13px] text-muted">{status}</span>
+      <p className="text-sm leading-relaxed text-muted">{text}</p>
       {messengerUrl ? (
         <a
           href={messengerUrl}

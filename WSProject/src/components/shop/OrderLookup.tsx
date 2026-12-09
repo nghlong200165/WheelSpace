@@ -15,6 +15,7 @@ import {
 } from "@/lib/schemas/order";
 import { ArrowRightIcon, ChatIcon } from "./icons";
 import { OrderTrack } from "./OrderTrack";
+import { preorderNote } from "@/lib/preorder";
 import { TransferInstructions } from "./TransferInstructions";
 
 const INITIAL: OrderLookupState = {};
@@ -121,6 +122,7 @@ function OrderResult({ order, messengerUrl, bank }: { order: OrderLookupDTO; mes
                 <span className="text-[13px] text-muted tabular-nums">
                   {formatVnd(item.price)} × {item.quantity}
                 </span>
+                {preorderNote(item) && <span className="text-xs text-ink">{preorderNote(item)}</span>}
               </div>
               <span className="shrink-0 text-[15px] tabular-nums">{formatVnd(item.price * item.quantity)}</span>
             </li>

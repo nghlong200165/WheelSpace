@@ -10,6 +10,7 @@ import { requireAdmin } from "@/server/auth/session";
 import { getOrderForAdmin } from "@/server/services/orders";
 import { formatOrderTime, formatVnd } from "@/lib/format";
 import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/schemas/order";
+import { preorderNote } from "@/lib/preorder";
 import { productHref } from "@/lib/slug";
 
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[code]">): Promise<Metadata> {
@@ -68,6 +69,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                     <span className="text-xs text-muted tabular-nums">
                       {item.code} · {formatVnd(item.price)} × {item.quantity}
                     </span>
+                    {preorderNote(item) && <span className="text-xs font-medium text-accent">{preorderNote(item)}</span>}
                   </div>
                   <span className="shrink-0 text-sm tabular-nums">{formatVnd(item.price * item.quantity)}</span>
                 </li>
@@ -96,9 +98,6 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                 </dd>
               </div>
             </dl>
-            {!order.stockDeducted && (
-              <p className="text-xs text-muted">Đơn này chưa trừ tồn kho (đơn mẫu), hủy đơn sẽ không cộng lại kho.</p>
-            )}
           </Panel>
         </div>
 

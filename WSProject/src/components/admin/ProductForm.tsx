@@ -15,6 +15,7 @@ import {
   type ProductDTO,
   type Rarity,
 } from "@/lib/schemas/product";
+import { etaLabel, joinEta, splitEta } from "@/lib/preorder";
 import { guessMgtNumber, normalizeMgtNumber, productSku } from "@/lib/sku";
 import {
   CheckboxField,
@@ -30,6 +31,20 @@ import { ImagePicker } from "./ImagePicker";
 
 const BRAND_OPTIONS = [{ value: "", label: "Chọn hãng xe" }, ...BRANDS.map((b) => ({ value: b, label: b }))];
 
+const PERIOD_OPTIONS = [
+  { value: "", label: "Chưa có lịch" },
+  ...Array.from({ length: 12 }, (_, i) => ({ value: `M${i + 1}`, label: `Tháng ${i + 1}` })),
+  ...[1, 2, 3, 4].map((q) => ({ value: `Q${q}`, label: `Quý ${q}` })),
+];
+
+// This year and the next two, plus the saved year if it is older.
+function yearOptions(saved: string) {
+  const now = new Date().getFullYear();
+  const years = [now, now + 1, now + 2].map(String);
+  if (saved && !years.includes(saved)) years.unshift(saved);
+  return years.map((y) => ({ value: y, label: y }));
+}
+
 export function ProductForm({ product }: { product?: ProductDTO }) {
   const [state, formAction, pending] = useActionState(saveProductAction, INITIAL_FORM_STATE);
   const errors = state.fieldErrors ?? {};
@@ -38,6 +53,11 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
   const [mgtInput, setMgtInput] = useState(product ? product.mgtNumber || guessMgtNumber(product.code) : "");
   const [rarity, setRarity] = useState<Rarity>(product?.rarity ?? "normal");
   const [condition, setCondition] = useState<Condition>(product?.condition ?? "new");
+  // Pre-order section: the release date pickers only show while ticked.
+  const [preorder, setPreorder] = useState(product?.isPreorder ?? false);
+  const savedEta = splitEta(product?.preorderEta ?? "");
+  const [etaYear, setEtaYear] = useState(savedEta.year || String(new Date().getFullYear()));
+  const [etaPeriod, setEtaPeriod] = useState(savedEta.period);
   const mgtNumber = normalizeMgtNumber(mgtInput);
   const sku = mgtNumber ? productSku(mgtNumber, rarity, condition) : null;
   const skuHint = sku ? (
@@ -139,13 +159,23 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
                 options={CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABELS[c] }))}
                 error={errors.condition}
               />
-              <TextField
-                label="Số lượng tồn *"
-                name="stock"
-                type="number"
-                min={0}
-                defaultValue={product?.stock ?? 1}
-                error={errors.stock}
+              {/* Availability only, no count (decision 2026-12-09): orders never change it. */}
+              <SelectField
+                label={preorder ? "Nhận đặt trước" : "Kho hàng"}
+                name="inStock"
+                defaultValue={product && !product.inStock ? "0" : "1"}
+                options={
+                  preorder
+                    ? [
+                        { value: "1", label: "Đang nhận đặt trước" },
+                        { value: "0", label: "Ngừng nhận (hết suất)" },
+                      ]
+                    : [
+                        { value: "1", label: "Còn hàng" },
+                        { value: "0", label: "Hết hàng (nhận order)" },
+                      ]
+                }
+                error={errors.inStock}
               />
             </div>
             <TextAreaField
@@ -174,8 +204,31 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
             &quot;Mới về&quot;.
           </p>
           <p className="text-xs leading-relaxed text-muted">
-            Khi tồn kho về 0, trang sản phẩm tự đổi nút &quot;Mua&quot; thành &quot;Nhắn tin để order&quot;.
+            Đặt hàng không tự trừ kho. Bán hết thì chọn &quot;Hết hàng&quot;: trang sản phẩm đổi nút &quot;Mua&quot; thành
+            &quot;Nhắn tin để order&quot;.
           </p>
+
+          <h2 className="mt-4 border-t border-line pt-6 text-xs font-medium tracking-eyebrow">PRE-ORDER</h2>
+          <CheckboxField label="Hàng chưa về (nhận đặt trước)" name="isPreorder" defaultChecked={preorder} onChange={setPreorder} />
+          {preorder && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <SelectField label="Năm về" name="etaYear" value={etaYear} onChange={(e) => setEtaYear(e.target.value)} options={yearOptions(savedEta.year)} />
+                <SelectField
+                  label="Tháng / quý"
+                  name="etaPeriod"
+                  value={etaPeriod}
+                  onChange={(e) => setEtaPeriod(e.target.value)}
+                  options={PERIOD_OPTIONS}
+                  error={errors.preorderEta}
+                />
+              </div>
+              <p className="text-xs leading-relaxed text-muted">
+                Khách thấy: &quot;Dự kiến về: {etaLabel(joinEta(etaYear, etaPeriod))}&quot;. Đủ suất thì chọn &quot;Ngừng nhận&quot; ở
+                ô bên trái. Hàng về thì bỏ tick ô này.
+              </p>
+            </>
+          )}
         </aside>
       </div>
     </form>

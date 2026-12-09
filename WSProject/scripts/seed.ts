@@ -16,7 +16,8 @@ import { DEFAULT_SETTINGS } from "@/lib/schemas/settings";
 import type { OrderStatus } from "@/lib/schemas/order";
 import { defaultShippingFee } from "@/lib/shipping";
 
-type SampleProduct = { code: string } & Pick<ProductInput, "name" | "brand" | "price" | "rarity" | "condition" | "stock"> &
+// `stock` here is only "in stock or not" (> 0), like the stored field (decision 2026-12-09).
+type SampleProduct = { code: string; stock: number } & Pick<ProductInput, "name" | "brand" | "price" | "rarity" | "condition"> &
   Partial<ProductInput>;
 
 // Sample data only: names are real models, codes and prices are placeholders. The codes are not real
@@ -86,7 +87,10 @@ async function main() {
     console.log(`Products: ${existing} already exist, skipped (use --reset to replace)`);
   } else {
     const sampleSchema = productInputSchema.omit({ mgtNumber: true });
-    const docs = SAMPLE_PRODUCTS.map((p) => ({ ...sampleSchema.parse(p), code: p.code }));
+    const docs = SAMPLE_PRODUCTS.map(({ stock, ...p }) => {
+      const { inStock, ...fields } = sampleSchema.parse({ ...p, inStock: stock > 0 });
+      return { ...fields, code: p.code, stock: inStock ? 1 : 0 };
+    });
     await Product.insertMany(docs);
     console.log(`Products: inserted ${docs.length} samples`);
   }

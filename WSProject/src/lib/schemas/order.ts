@@ -121,6 +121,9 @@ export type OrderItemDTO = {
   price: number;
   quantity: number;
   image: string | null;
+  // Ordered as a pre-order, with the release announced at the time ("YYYY-MM" / "YYYY-Qn" / "").
+  preorder: boolean;
+  preorderEta: string;
 };
 
 export type OrderDTO = {

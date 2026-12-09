@@ -3,6 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { CACHE_TAGS } from "../cache-tags";
 import {
   countProductsByBrand,
+  countProductsByStock,
+  listPreorderProducts,
   listBrandShowcase,
   getVisibleProductBySlug,
   listBannerProducts,
@@ -39,6 +41,21 @@ export async function getRareProducts(limit = 3) {
   cacheTag(CACHE_TAGS.products);
   cacheLife("hours");
   return listRareProducts(limit);
+}
+
+export async function getPreorderProducts(limit = 8) {
+  "use cache";
+  cacheTag(CACHE_TAGS.products);
+  cacheLife("hours");
+  return listPreorderProducts(limit);
+}
+
+// Status tabs on /products ("Tất cả · Sẵn hàng · Pre-order").
+export async function getStockCounts(filter: CatalogFilter) {
+  "use cache";
+  cacheTag(CACHE_TAGS.products);
+  cacheLife("hours");
+  return countProductsByStock(filter);
 }
 
 // One cache entry per normalized filter (the filter object is the cache key).

@@ -15,6 +15,7 @@ import {
   getBrandCounts,
   getBrandShowcase,
   getNewArrivals,
+  getPreorderProducts,
   getRareProducts,
   getStoreSettings,
 } from "@/server/queries/storefront";
@@ -34,9 +35,10 @@ const ORDER_STEPS = ["Gửi mã hoặc ảnh mẫu xe", "Nhận báo giá và th
 const stagger = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 export default async function HomePage() {
-  const [bannerProducts, newArrivals, rareProducts, brandCounts, inStockCounts, brandTiles, settings] = await Promise.all([
+  const [bannerProducts, newArrivals, preorders, rareProducts, brandCounts, inStockCounts, brandTiles, settings] = await Promise.all([
     getBannerProducts(6),
     getNewArrivals(8),
+    getPreorderProducts(8),
     getRareProducts(3),
     getBrandCounts(parseCatalogParams({})),
     getBrandCounts(parseCatalogParams({ stock: "in" })),
@@ -136,8 +138,29 @@ export default async function HomePage() {
         </ProductRail>
       )}
 
+      {/* Pre-orders, soonest release first. */}
+      {preorders.length > 0 && (
+        <ProductRail
+          eyebrow="02 — SẮP VỀ"
+          allHref="/products?stock=preorder"
+          title={
+            <>
+              Đặt trước
+              <br />
+              hàng sắp về
+            </>
+          }
+        >
+          {preorders.map((p, i) => (
+            <RailItem key={p.id}>
+              <ProductCard product={p} sizes="340px" index={i} />
+            </RailItem>
+          ))}
+        </ProductRail>
+      )}
+
       {/* Shop by brand: only worth a section with a choice of at least two. */}
-      {brandTiles.length >= 2 && <BrandTiles eyebrow="02 — THEO HÃNG" tiles={brandTiles} />}
+      {brandTiles.length >= 2 && <BrandTiles eyebrow="03 — THEO HÃNG" tiles={brandTiles} />}
 
       {/* Chase & Limited */}
       {rareProducts.length > 0 && (
@@ -145,7 +168,7 @@ export default async function HomePage() {
           <div className="relative mx-auto flex max-w-7xl flex-col gap-12 px-4 py-28 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-8">
               <div data-reveal className="flex flex-col gap-3">
-                <span className="text-[13px] tracking-[0.14em] text-[#ff5a64] tabular-nums">03 — CHASE &amp; LIMITED</span>
+                <span className="text-[13px] tracking-[0.14em] text-[#ff5a64] tabular-nums">04 — CHASE &amp; LIMITED</span>
                 <h2 className="text-[clamp(32px,4.4vw,56px)] leading-[1.05] font-extralight tracking-tight">
                   Số lượng có hạn.
                   <br />
@@ -191,7 +214,7 @@ export default async function HomePage() {
                         >
                           {p.rarity === "chase" ? "CHASE" : "LIMITED"}
                         </span>
-                        {p.stock === 0 && (
+                        {!p.inStock && !p.isPreorder && (
                           <span className="absolute top-3 right-3 bg-white px-2.5 py-1 text-tag tracking-eyebrow text-ink">
                             HẾT HÀNG
                           </span>
@@ -215,7 +238,7 @@ export default async function HomePage() {
       <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pt-30 sm:px-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col items-start">
           <span data-reveal className="text-[13px] tracking-[0.14em] text-accent tabular-nums">
-            04 — NHẬN ORDER
+            05 — NHẬN ORDER
           </span>
           <h2 data-reveal style={stagger(1)} className="mt-4 text-[clamp(34px,5vw,64px)] leading-[1.05] font-extralight tracking-tight">
             Chưa thấy mẫu

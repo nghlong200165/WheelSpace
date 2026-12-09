@@ -42,7 +42,7 @@ export function MainNav({ brands }: { brands: NavBrand[] }) {
     <nav
       aria-label="Điều hướng chính"
       onMouseLeave={() => setVisible(false)}
-      className="relative hidden items-center gap-x-6 text-xs tracking-eyebrow whitespace-nowrap lg:flex xl:gap-x-8"
+      className="relative hidden items-center gap-x-6 text-xs tracking-eyebrow whitespace-nowrap lg:flex 2xl:gap-x-8"
     >
       <Link href={products.href} onMouseEnter={follow} className={link}>
         {products.label}
@@ -103,7 +103,8 @@ export function MainNav({ brands }: { brands: NavBrand[] }) {
       )}
 
       {rest.map((l) => (
-        <Link key={l.href} href={l.href} onMouseEnter={follow} className={link}>
+        // Between lg and xl the bar has no room for "Giới thiệu"; it stays in the footer there.
+        <Link key={l.href} href={l.href} onMouseEnter={follow} className={l.href === "/about" ? `${link} hidden xl:flex` : link}>
           {l.label}
         </Link>
       ))}

@@ -100,7 +100,7 @@ npm run db:down        # Tắt MongoDB
 - [YYYY-MM-DD] Chọn X thay vì Y vì ... -->
 
 - [2026-11-25] Dùng Next.js full-stack TypeScript thay vì ASP.NET Core: giai đoạn đầu ưu tiên chi phí. .NET cần server chạy 24/7 nên hosting tốn phí, còn Next.js chạy free trên Vercel. Sau này có thể tách API riêng nếu cần.
-- [2026-11-25] Dùng MongoDB (Atlas) + Mongoose theo lựa chọn của chủ dự án. Khi đặt hàng, trừ kho bằng update atomic có điều kiện (`stock >= qty`) để chống bán lố.
+- [2026-11-25] Dùng MongoDB (Atlas) + Mongoose theo lựa chọn của chủ dự án. Khi đặt hàng, trừ kho bằng update atomic có điều kiện (`stock >= qty`) để chống bán lố. **Bỏ từ 2026-12-09**: không đếm tồn kho nữa, xem mục 2026-12-09.
 - [2026-11-25] Phạm vi demo: sản phẩm gồm mã MGT, tên, giá, ảnh, độ hiếm (Thường/Chase/Limited), tình trạng (New/Lướt/Used), tồn kho. Thanh toán COD + payOS. Phí ship do admin cấu hình. Hàng order không xử lý trên web, chỉ có nút chat Messenger (link FB đang để placeholder). Chưa làm mã giảm giá, đổi trả, phân quyền.
 - [2026-11-25] Cho phép guest checkout: khách tra cứu đơn bằng mã đơn + SĐT. Đăng nhập là tùy chọn, dùng cho wishlist và lịch sử đơn.
 - [2026-11-25] Đăng nhập khách gồm 2 cách:
@@ -138,6 +138,17 @@ npm run db:down        # Tắt MongoDB
 - [2026-12-04] **Thống kê doanh thu** `/admin/stats`, chỉ chủ shop. Không cần cổng thanh toán: tính từ đơn trong DB. Doanh thu = tiền hàng (`subtotal`, không gồm ship) của đơn không hủy, theo ngày đặt (giờ VN, `src/lib/stats.ts`). "Đã thu" = đã đánh dấu thu tiền, hoặc COD đã hoàn tất; còn lại là "chờ thu". Khoảng: hôm nay, 7 ngày, 30 ngày (mặc định), tháng này, tháng trước; so với kỳ trước cùng độ dài. Có biểu đồ theo ngày, bán chạy, theo tỉnh, theo cách thanh toán, việc cần xử lý.
 - [2026-12-04] **Trang Giới thiệu shop** `/about`, chỉ chủ shop sửa ở `/admin/about`: đoạn giới thiệu, tối đa 6 ảnh (ảnh đầu là ảnh bìa), địa chỉ, giờ mở cửa, link Google Maps, tên hộ kinh doanh, mã số thuế. Lưu trong `settings.about` (cache tag `settings`). Ô trống thì ẩn. Mã số thuế không hiện ở chân trang (chủ dự án chọn). Liên hệ lấy từ Cài đặt.
 - [2026-12-04] **Tra đơn chỉ bằng mã đơn** (bỏ SĐT, chủ dự án chọn; giữ độ dài mã cũ, giới hạn 10 lần/15 phút/IP như trước). Kết quả vẫn che SĐT. `/order-lookup?code=…` tự điền và tra luôn (link trong email). **Email bắt buộc khi đặt hàng.**
+- [2026-12-09] **Bỏ đếm tồn kho, admin tự bật/tắt "Còn hàng / Hết hàng"** (chủ dự án chọn, chấp nhận rủi ro 2 người cùng đặt chiếc cuối; shop gọi hủy một đơn).
+  - Form admin: ô chọn "Còn hàng / Hết hàng (nhận order)" (pre-order: "Đang nhận đặt trước / Ngừng nhận"). Danh sách admin: cột KHO.
+  - DB giữ trường `stock` nhưng chỉ là cờ: `> 0` = còn hàng, `0` = hết; admin lưu 1/0. Số cũ trên Atlas vẫn đọc là "còn hàng", không cần chuyển dữ liệu. Input/DTO dùng `inStock: boolean` (`services/products.ts` `toDoc`/`toDTO`).
+  - Đặt hàng **không trừ**, hủy đơn **không cộng**, hoàn tác hủy không trừ lại (bỏ `services/stock.ts`). Checkout chỉ từ chối mẫu đang "Hết hàng". `stockDeducted` của đơn cũ chỉ còn là dữ liệu lịch sử.
+  - Khách không thấy số lượng ("Còn hàng, giao ngay"). Không giới hạn số lượng mỗi mẫu, chỉ chặn lỗi gõ ở 99 (`MAX_QUANTITY` trong `lib/cart.ts`).
+- [2026-12-09] **Pre-order (hàng sắp về)**, đặt qua giỏ hàng như hàng thường; chưa có đặt cọc (thuộc phần thanh toán, làm sau).
+  - Sản phẩm: `isPreorder` + `preorderEta` ("YYYY-MM" hoặc "YYYY-Qn", "" = chưa có lịch; `src/lib/preorder.ts`). Khi là pre-order, "còn hàng" nghĩa là **còn nhận đặt trước**; admin chọn "Ngừng nhận (hết suất)" thì nút khóa và hiện "nhắn shop". Hàng về: admin bỏ tick.
+  - Kho: 3 trạng thái `in` (sẵn hàng) / `preorder` / `out` (hết, nhận order). Pre-order không bao giờ tính là "sẵn hàng" hay "mới về" (số "mẫu có sẵn" ở trang chủ, mục Mới về, bộ lọc).
+  - Hiện ở: tab "Tất cả · Sẵn hàng · Pre-order" có đếm số trên `/products` (`StockTabs`, `?stock=preorder` → tiêu đề "Hàng sắp về"); mục "02 — SẮP VỀ" trang chủ (về sớm trước, chưa có lịch cuối); menu PRE-ORDER; nhãn "PRE-ORDER · Q2/2027" / "HẾT SUẤT" trên thẻ; khung ngày dự kiến + nút "ĐẶT TRƯỚC" ở trang sản phẩm.
+  - Đơn hàng: mỗi dòng lưu `preorder` + `preorderEta` lúc đặt; giỏ, trang thanh toán (có lời nhắn giao khi hàng về), trang đặt xong, tra đơn, admin, email, Telegram đều ghi "Pre-order · dự kiến …".
+  - Header: thêm mục PRE-ORDER nên từ `lg` đến `xl` ẩn mục "Giới thiệu" trên thanh menu (vẫn có ở footer và menu điện thoại).
 - [2026-12-09] **Header làm lại, một hàng ở mọi cỡ màn hình.**
   - `lg` trở lên: logo, menu SẢN PHẨM / HÃNG XE ▾ / CHASE & LIMITED / TRA CỨU ĐƠN / GIỚI THIỆU (`MainNav`), icon. "Hãng xe" mở bảng các hãng đang có hàng kèm số mẫu (`getNavBrands`, cache theo tag products), bấm hãng → `/products?brand=`. Từ `lg` đến `xl` ẩn chữ "Đăng nhập"/"Giỏ hàng", chỉ giữ icon.
   - Dưới `lg`: nút ☰ mở menu trượt từ trái (`MobileMenu`, portal ra `body` vì header có backdrop-blur): Trang chủ, Sản phẩm, Hãng xe (xổ xuống), Chase & Limited, Tra cứu đơn, Giới thiệu shop, rồi Chính sách và Nhắn shop. Bỏ hàng menu cuộn ngang cũ.

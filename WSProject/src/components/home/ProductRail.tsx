@@ -1,10 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useRef } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/shop/icons";
 
 // Horizontal, snap-scrolling row of cards with arrow buttons; a mouse can also drag it.
-export function ProductRail({ title, eyebrow, children }: { title: React.ReactNode; eyebrow: string; children: React.ReactNode }) {
+// `allHref` adds a "TẤT CẢ" link next to the arrows.
+export function ProductRail({
+  title,
+  eyebrow,
+  allHref,
+  children,
+}: {
+  title: React.ReactNode;
+  eyebrow: string;
+  allHref?: string;
+  children: React.ReactNode;
+}) {
   const rail = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
 
@@ -17,7 +29,12 @@ export function ProductRail({ title, eyebrow, children }: { title: React.ReactNo
           <span className="text-[13px] tracking-[0.14em] text-accent tabular-nums">{eyebrow}</span>
           <h2 className="text-[clamp(32px,4.4vw,56px)] leading-[1.05] font-extralight tracking-tight">{title}</h2>
         </div>
-        <div data-reveal style={{ "--i": 1 } as React.CSSProperties} className="flex gap-2.5">
+        <div data-reveal style={{ "--i": 1 } as React.CSSProperties} className="flex items-center gap-2.5">
+          {allHref && (
+            <Link href={allHref} className="mr-3 hidden items-center gap-2 text-[13px] tracking-[0.12em] underline-offset-8 hover:underline sm:inline-flex">
+              TẤT CẢ <ArrowRightIcon size={16} />
+            </Link>
+          )}
           {[-1, 1].map((dir) => (
             <button
               key={dir}

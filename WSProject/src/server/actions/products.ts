@@ -7,6 +7,7 @@ import { CACHE_TAGS } from "../cache-tags";
 import { createProduct, deleteProduct, updateProduct } from "../services/products";
 import { checkbox, digits, failedForm, invalidForm, text } from "./form-helpers";
 import { productInputSchema } from "@/lib/schemas/product";
+import { joinEta } from "@/lib/preorder";
 import type { FormState } from "@/lib/form-state";
 
 function keptImages(formData: FormData): string[] {
@@ -28,13 +29,16 @@ export async function saveProductAction(_prev: FormState, formData: FormData): P
     price: digits(formData, "price"),
     rarity: text(formData, "rarity"),
     condition: text(formData, "condition"),
-    stock: digits(formData, "stock"),
+    inStock: text(formData, "inStock") !== "0",
     conditionNote: text(formData, "conditionNote"),
     description: text(formData, "description"),
     images: keptImages(formData),
     isVisible: checkbox(formData, "isVisible"),
     isNewArrival: checkbox(formData, "isNewArrival"),
     isFeatured: checkbox(formData, "isFeatured"),
+    isPreorder: checkbox(formData, "isPreorder"),
+    // Release date only kept while the product is a pre-order.
+    preorderEta: checkbox(formData, "isPreorder") ? joinEta(text(formData, "etaYear"), text(formData, "etaPeriod")) : "",
   });
   if (!parsed.success) return invalidForm(parsed.error);
 

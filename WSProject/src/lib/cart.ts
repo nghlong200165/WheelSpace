@@ -3,12 +3,13 @@
 import { useSyncExternalStore } from "react";
 
 // Guest-friendly cart kept in localStorage (decision: no server cart). It only stores ids and
-// quantities; prices and stock are always re-read from the server at checkout.
+// quantities; prices and availability are always re-read from the server at checkout.
 
 export type CartLine = { productId: string; quantity: number };
 
 const STORAGE_KEY = "ws_cart_v1";
-const MAX_QUANTITY = 99;
+// No per-model limit (decision 2026-12-09); 99 only guards against a typo like 1000.
+export const MAX_QUANTITY = 99;
 const EMPTY: CartLine[] = [];
 
 let cache: CartLine[] | null = null;
@@ -64,11 +65,11 @@ export function useCartCount(): number {
   return useCart().reduce((sum, l) => sum + l.quantity, 0);
 }
 
-// Adds up to `maxQuantity` (the stock); returns how many were actually added.
-export function addToCart(productId: string, quantity: number, maxQuantity: number): number {
+// Returns how many were actually added (0 once the line is at MAX_QUANTITY).
+export function addToCart(productId: string, quantity: number): number {
   const lines = read();
   const current = lines.find((l) => l.productId === productId)?.quantity ?? 0;
-  const next = Math.min(current + quantity, maxQuantity, MAX_QUANTITY);
+  const next = Math.min(current + quantity, MAX_QUANTITY);
   const added = Math.max(next - current, 0);
   if (added > 0) {
     write(

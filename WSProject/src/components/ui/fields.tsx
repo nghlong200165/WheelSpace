@@ -95,15 +95,23 @@ export function CheckboxField({
   label,
   name,
   defaultChecked,
+  onChange,
 }: {
   label: string;
   name: string;
   defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
 }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
       {label}
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="size-5 accent-ink" />
+      <input
+        type="checkbox"
+        name={name}
+        defaultChecked={defaultChecked}
+        onChange={onChange && ((e) => onChange(e.target.checked))}
+        className="size-5 accent-ink"
+      />
     </label>
   );
 }

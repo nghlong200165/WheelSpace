@@ -12,7 +12,8 @@ import {
   type ProductInput,
   type Rarity,
 } from "@/lib/schemas/product";
-import type { CatalogFilter } from "@/lib/schemas/catalog";
+import { STOCK_FILTERS, type CatalogFilter, type StockFilter } from "@/lib/schemas/catalog";
+import { etaSortKey } from "@/lib/preorder";
 import { isBrand, type Brand } from "@/lib/brands";
 import { productSlug, slugify } from "@/lib/slug";
 import { normalizeMgtNumber, productSku } from "@/lib/sku";
@@ -30,16 +31,23 @@ function toDTO(doc: LeanProduct): ProductDTO {
     price: doc.price,
     rarity: doc.rarity as Rarity,
     condition: doc.condition as Condition,
-    stock: doc.stock,
+    inStock: (doc.stock ?? 0) > 0,
     conditionNote: doc.conditionNote ?? "",
     description: doc.description ?? "",
     images: [...(doc.images ?? [])],
     isVisible: doc.isVisible ?? true,
     isNewArrival: doc.isNewArrival ?? false,
     isFeatured: doc.isFeatured ?? false,
+    isPreorder: doc.isPreorder ?? false,
+    preorderEta: doc.preorderEta ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
+}
+
+// Form input -> stored fields: availability is kept in `stock` as 1 / 0 (see models/Product.ts).
+function toDoc({ inStock, ...rest }: ProductInput) {
+  return { ...rest, stock: inStock ? 1 : 0 };
 }
 
 function escapeRegex(text: string): string {
@@ -107,14 +115,16 @@ export async function listProductsForAdmin(filter: AdminProductFilter = {}): Pro
 }
 
 // Storefront: products flagged "Mới về"; falls back to the latest visible products if none are flagged.
+// Pre-orders have not arrived, so they are never "mới về" (they have their own home section).
 export async function listNewArrivals(limit: number): Promise<ProductDTO[]> {
   await connectDb();
-  let docs = await Product.find({ isVisible: true, isNewArrival: true })
+  const arrived = { isVisible: true, isPreorder: { $ne: true } };
+  let docs = await Product.find({ ...arrived, isNewArrival: true })
     .sort({ createdAt: -1 })
     .limit(limit)
     .lean<LeanProduct[]>();
   if (docs.length === 0) {
-    docs = await Product.find({ isVisible: true }).sort({ createdAt: -1 }).limit(limit).lean<LeanProduct[]>();
+    docs = await Product.find(arrived).sort({ createdAt: -1 }).limit(limit).lean<LeanProduct[]>();
   }
   return docs.map(toDTO);
 }
@@ -144,16 +154,49 @@ export async function listRareProducts(limit: number): Promise<ProductDTO[]> {
   return docs.map(toDTO);
 }
 
+// Each storefront stock status as a query. Pre-orders are their own status whether or not they still
+// take orders, so "in" and "out" only cover products that have arrived.
+const STOCK_QUERIES: Record<StockFilter, Record<string, unknown>> = {
+  in: { isPreorder: { $ne: true }, stock: { $gt: 0 } },
+  preorder: { isPreorder: true },
+  out: { isPreorder: { $ne: true }, stock: 0 },
+};
+
 // MongoDB query for the storefront filters (visible products only).
-function storeQuery(filter: CatalogFilter, { ignoreBrands = false } = {}): Record<string, unknown> {
+function storeQuery(filter: CatalogFilter, { ignoreBrands = false, ignoreStock = false } = {}): Record<string, unknown> {
   const query: Record<string, unknown> = { isVisible: true };
-  if (filter.q) query.$or = searchQuery(filter.q);
+  const and: Record<string, unknown>[] = [];
+  if (filter.q) and.push({ $or: searchQuery(filter.q) });
   if (filter.rarities.length) query.rarity = { $in: filter.rarities };
   if (!ignoreBrands && filter.brands.length) query.brand = { $in: filter.brands };
   if (filter.conditions.length) query.condition = { $in: filter.conditions };
-  // Both or neither stock boxes ticked = no stock filter.
-  if (filter.stock.length === 1) query.stock = filter.stock[0] === "in" ? { $gt: 0 } : 0;
+  // Every status ticked, or none = no stock filter.
+  if (!ignoreStock && filter.stock.length > 0 && filter.stock.length < STOCK_FILTERS.length) {
+    and.push({ $or: filter.stock.map((s) => STOCK_QUERIES[s]) });
+  }
+  if (and.length) query.$and = and;
   return query;
+}
+
+// Storefront status tabs: how many products each status would show under the other active filters.
+export async function countProductsByStock(filter: CatalogFilter): Promise<Record<StockFilter | "all", number>> {
+  await connectDb();
+  const base = storeQuery(filter, { ignoreStock: true });
+  const [all, ...counts] = await Promise.all([
+    Product.countDocuments(base),
+    ...STOCK_FILTERS.map((s) => Product.countDocuments({ $and: [base, STOCK_QUERIES[s]] })),
+  ]);
+  return { all, ...Object.fromEntries(STOCK_FILTERS.map((s, i) => [s, counts[i]])) } as Record<StockFilter | "all", number>;
+}
+
+// Home "Hàng sắp về": visible pre-orders, soonest release first (unannounced last), then newest.
+export async function listPreorderProducts(limit: number): Promise<ProductDTO[]> {
+  await connectDb();
+  const docs = await Product.find({ isVisible: true, isPreorder: true }).sort({ createdAt: -1 }).limit(60).lean<LeanProduct[]>();
+  return docs
+    .map(toDTO)
+    .sort((a, b) => etaSortKey(a.preorderEta).localeCompare(etaSortKey(b.preorderEta)))
+    .slice(0, limit);
 }
 
 // Storefront product list: visible products only, filtered / sorted / paginated.
@@ -280,7 +323,7 @@ export async function listCartProducts(ids: string[]): Promise<CartProductDTO[]>
   if (valid.length === 0) return [];
   await connectDb();
   const docs = await Product.find({ _id: { $in: valid } })
-    .select("code name brand price stock images isVisible")
+    .select("code name brand price stock images isVisible isPreorder preorderEta")
     .lean<LeanProduct[]>();
   return docs.map((doc) => {
     const available = doc.isVisible ?? true;
@@ -290,7 +333,9 @@ export async function listCartProducts(ids: string[]): Promise<CartProductDTO[]>
       name: doc.name,
       brand: isBrand(doc.brand ?? "") ? (doc.brand as Brand) : "Khác",
       price: doc.price,
-      stock: available ? doc.stock : 0,
+      inStock: available && (doc.stock ?? 0) > 0,
+      isPreorder: doc.isPreorder ?? false,
+      preorderEta: doc.preorderEta ?? "",
       image: doc.images?.[0] ?? null,
       available,
     };
@@ -307,14 +352,15 @@ export async function listSitemapProducts(): Promise<{ slug: string; updatedAt: 
   return docs.map((d) => ({ slug: productSlug(d), updatedAt: d.updatedAt.toISOString() }));
 }
 
-export async function getProductStats(): Promise<{ total: number; outOfStock: number; hidden: number }> {
+export async function getProductStats(): Promise<{ total: number; outOfStock: number; preorder: number; hidden: number }> {
   await connectDb();
-  const [total, outOfStock, hidden] = await Promise.all([
+  const [total, outOfStock, preorder, hidden] = await Promise.all([
     Product.countDocuments(),
-    Product.countDocuments({ stock: 0 }),
+    Product.countDocuments(STOCK_QUERIES.out),
+    Product.countDocuments(STOCK_QUERIES.preorder),
     Product.countDocuments({ isVisible: false }),
   ]);
-  return { total, outOfStock, hidden };
+  return { total, outOfStock, preorder, hidden };
 }
 
 export async function getProductById(id: string): Promise<ProductDTO | null> {
@@ -333,7 +379,7 @@ export async function createProduct(input: ProductInput, newImages: File[]): Pro
   const code = await skuFor(input);
   const uploaded = await uploadAll(newImages);
   try {
-    const doc = await Product.create({ ...input, code, images: uploaded });
+    const doc = await Product.create({ ...toDoc(input), code, images: uploaded });
     return toDTO(doc.toObject() as LeanProduct);
   } catch (err) {
     await deleteImages(uploaded);
@@ -360,7 +406,7 @@ export async function updateProduct(id: string, input: ProductInput, newImages: 
   try {
     const doc = await Product.findByIdAndUpdate(
       id,
-      { ...input, code, images: [...kept, ...uploaded] },
+      { ...toDoc(input), code, images: [...kept, ...uploaded] },
       { returnDocument: "after", runValidators: true },
     ).lean<LeanProduct>();
     if (!doc) throw new ServiceError("Không tìm thấy sản phẩm");

@@ -16,7 +16,7 @@ export function CartLink() {
       className="relative flex items-center gap-2 p-3 text-[13px] sm:px-0 sm:py-3"
     >
       <BagIcon />
-      <span className="sr-only whitespace-nowrap sm:not-sr-only lg:sr-only xl:not-sr-only">Giỏ hàng</span>
+      <span className="sr-only !whitespace-nowrap sm:not-sr-only lg:sr-only xl:not-sr-only">Giỏ hàng</span>
       {count > 0 && (
         // Keyed by the count so each change replays the bump.
         <span

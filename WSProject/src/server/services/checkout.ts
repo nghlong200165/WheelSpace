@@ -6,7 +6,6 @@ import { Order } from "../models/Order";
 import { Product, type ProductDoc } from "../models/Product";
 import { ServiceError } from "./errors";
 import { getSettings } from "./settings";
-import { returnStock, takeStock, type StockItem } from "./stock";
 import { PAYMENT_METHOD_LABELS, type CheckoutInput } from "@/lib/schemas/order";
 import { shippingFeeFor } from "@/lib/shipping";
 
@@ -28,8 +27,9 @@ export function newOrderCode(now = new Date()): string {
   return `WS${p.year}${p.month}${p.day}-${suffix}`;
 }
 
-// Places an order: prices and shipping are recomputed here (never trusted from the browser), the
-// items are taken out of stock all-or-nothing, then the order is saved.
+// Places an order: prices and shipping are recomputed here (never trusted from the browser), and
+// every item must still be marked "còn hàng". Stock is not counted (decision 2026-12-09): an order
+// never changes availability, the admin does.
 export async function placeOrder(input: CheckoutInput, userId: string | null): Promise<string> {
   await connectDb();
 
@@ -44,10 +44,10 @@ export async function placeOrder(input: CheckoutInput, userId: string | null): P
   if (products.length !== quantities.size) {
     throw new ServiceError("Một số mẫu trong giỏ không còn bán. Vui lòng kiểm tra lại giỏ hàng.");
   }
-  const short = products.filter((p) => quantities.get(p._id.toString())! > p.stock);
-  if (short.length) {
+  const soldOut = products.filter((p) => !(p.stock > 0));
+  if (soldOut.length) {
     throw new ServiceError(
-      `Không đủ hàng: ${short.map((p) => (p.stock === 0 ? `${p.name} đã hết` : `${p.name} chỉ còn ${p.stock} chiếc`)).join("; ")}. Vui lòng cập nhật giỏ hàng.`,
+      `${soldOut.map((p) => `${p.name} ${p.isPreorder ? "đã hết suất pre-order" : "đã hết hàng"}`).join("; ")}. Vui lòng cập nhật giỏ hàng.`,
     );
   }
 
@@ -63,47 +63,35 @@ export async function placeOrder(input: CheckoutInput, userId: string | null): P
     price: p.price,
     quantity: quantities.get(p._id.toString())!,
     image: p.images?.[0] ?? null,
+    preorder: p.isPreorder ?? false,
+    preorderEta: p.isPreorder ? (p.preorderEta ?? "") : "",
   }));
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const shippingFee = shippingFeeFor(input.customer.province, subtotal, settings);
 
-  const stockItems: StockItem[] = items.map((i) => ({ product: i.product, quantity: i.quantity, code: i.code }));
-  const taken = await takeStock(stockItems);
-  if (!taken.ok) {
-    // Someone bought it between the check above and now.
-    const name = items.find((i) => i.code === taken.shortOf)?.name ?? taken.shortOf;
-    throw new ServiceError(`Không đủ hàng: ${name} vừa được người khác mua. Vui lòng cập nhật giỏ hàng.`);
-  }
-
   const now = new Date();
-  try {
-    for (let attempt = 0; ; attempt++) {
-      const code = newOrderCode(now);
-      try {
-        await Order.create({
-          code,
-          user: userId && isValidObjectId(userId) ? userId : null,
-          customer: { ...input.customer, phone: input.customer.phone.replace(/^\+84/, "0") },
-          items,
-          subtotal,
-          shippingFee,
-          total: subtotal + shippingFee,
-          paymentMethod: input.paymentMethod,
-          // A transfer waits for staff to see the money arrive; COD is paid on delivery.
-          paymentStatus: input.paymentMethod === "transfer" ? "pending" : "unpaid",
-          status: "pending",
-          statusHistory: [{ status: "pending", at: now }],
-          activity: [{ at: now, by: "Khách hàng", text: `Đặt hàng (${PAYMENT_METHOD_LABELS[input.paymentMethod]})` }],
-          stockDeducted: true,
-        });
-        return code;
-      } catch (err) {
-        const duplicateCode = err instanceof mongo.MongoServerError && err.code === 11000;
-        if (!duplicateCode || attempt >= 4) throw err;
-      }
+  for (let attempt = 0; ; attempt++) {
+    const code = newOrderCode(now);
+    try {
+      await Order.create({
+        code,
+        user: userId && isValidObjectId(userId) ? userId : null,
+        customer: { ...input.customer, phone: input.customer.phone.replace(/^\+84/, "0") },
+        items,
+        subtotal,
+        shippingFee,
+        total: subtotal + shippingFee,
+        paymentMethod: input.paymentMethod,
+        // A transfer waits for staff to see the money arrive; COD is paid on delivery.
+        paymentStatus: input.paymentMethod === "transfer" ? "pending" : "unpaid",
+        status: "pending",
+        statusHistory: [{ status: "pending", at: now }],
+        activity: [{ at: now, by: "Khách hàng", text: `Đặt hàng (${PAYMENT_METHOD_LABELS[input.paymentMethod]})` }],
+      });
+      return code;
+    } catch (err) {
+      const duplicateCode = err instanceof mongo.MongoServerError && err.code === 11000;
+      if (!duplicateCode || attempt >= 4) throw err;
     }
-  } catch (err) {
-    await returnStock(stockItems);
-    throw err;
   }
 }

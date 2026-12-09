@@ -3,7 +3,6 @@ import { isValidObjectId, type Types } from "mongoose";
 import { connectDb } from "../db";
 import { Order, type OrderDoc } from "../models/Order";
 import { ServiceError } from "./errors";
-import { returnStock, takeStock } from "./stock";
 import {
   ORDER_FLOW,
   ORDER_STATUS_LABELS,
@@ -59,7 +58,15 @@ function toLookupDTO(doc: LeanOrder): OrderLookupDTO {
       phone: maskPhone(customer.phone),
       area: [customer.ward, customer.province].filter(Boolean).join(", "),
     },
-    items: doc.items.map((i) => ({ code: i.code, name: i.name, price: i.price, quantity: i.quantity, image: i.image ?? null })),
+    items: doc.items.map((i) => ({
+      code: i.code,
+      name: i.name,
+      price: i.price,
+      quantity: i.quantity,
+      image: i.image ?? null,
+      preorder: i.preorder ?? false,
+      preorderEta: i.preorderEta ?? "",
+    })),
     subtotal: doc.subtotal,
     shippingFee: doc.shippingFee,
     total: doc.total,
@@ -149,6 +156,8 @@ export async function getOrderForAdmin(code: string): Promise<AdminOrderDTO | nu
       price: i.price,
       quantity: i.quantity,
       image: i.image ?? null,
+      preorder: i.preorder ?? false,
+      preorderEta: i.preorderEta ?? "",
     })),
     subtotal: d.subtotal,
     shippingFee: d.shippingFee,
@@ -192,22 +201,19 @@ export async function advanceOrder(code: string, from: OrderStatus, by: string):
   return to;
 }
 
-export async function cancelOrder(code: string, from: OrderStatus, reason: string, by: string): Promise<{ restocked: boolean }> {
+// Stock is not counted (decision 2026-12-09), so cancelling or undoing never touches products; the
+// admin marks a car "còn hàng" again by hand if a cancelled order frees it.
+export async function cancelOrder(code: string, from: OrderStatus, reason: string, by: string): Promise<void> {
   if (from === "completed" || from === "cancelled") throw new ServiceError("Đơn đã hoàn tất hoặc đã hủy, không thể hủy.");
   await connectDb();
-  const doc = await Order.findOne({ code, status: from }).lean<LeanOrder>();
-  if (!doc) throw new ServiceError(CHANGED_ELSEWHERE);
-  const restock = doc.stockDeducted ?? false;
   const at = new Date();
   await updateFromStatus(code, from, {
     $set: { status: "cancelled", cancelReason: reason },
     $push: {
       statusHistory: { status: "cancelled", at },
-      activity: log(by, `Hủy đơn ở bước "${label[from]}". Lý do: ${reason}${restock ? ". Đã hoàn kho." : ""}`, at),
+      activity: log(by, `Hủy đơn ở bước "${label[from]}". Lý do: ${reason}`, at),
     },
   });
-  if (restock) await returnStock(doc.items);
-  return { restocked: restock };
 }
 
 // "Hoàn tác": back to the previous step, for a click made by mistake.
@@ -218,22 +224,11 @@ export async function undoOrderStatus(code: string, from: OrderStatus, by: strin
   const previous = (doc.statusHistory ?? []).at(-2)?.status as OrderStatus | undefined;
   if (from === "pending" || !previous) throw new ServiceError("Không có bước trước để quay lại.");
 
-  // Undoing a cancel takes the items out of stock again first, so a shortage changes nothing.
-  const restock = from === "cancelled" && (doc.stockDeducted ?? false);
-  if (restock) {
-    const taken = await takeStock(doc.items);
-    if (!taken.ok) throw new ServiceError(`Không đủ hàng để khôi phục đơn: ${taken.shortOf} không còn đủ tồn kho.`);
-  }
-  try {
-    await updateFromStatus(code, from, {
-      $set: { status: previous, ...(from === "cancelled" ? { cancelReason: "" } : {}) },
-      $pop: { statusHistory: 1 },
-      $push: { activity: log(by, `Hoàn tác: ${label[from]} → ${label[previous]}`) },
-    });
-  } catch (err) {
-    if (restock) await returnStock(doc.items);
-    throw err;
-  }
+  await updateFromStatus(code, from, {
+    $set: { status: previous, ...(from === "cancelled" ? { cancelReason: "" } : {}) },
+    $pop: { statusHistory: 1 },
+    $push: { activity: log(by, `Hoàn tác: ${label[from]} → ${label[previous]}`) },
+  });
   return previous;
 }
 

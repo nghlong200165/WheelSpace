@@ -12,6 +12,8 @@ const productSchema = new Schema(
     price: { type: Number, required: true, min: 0 },
     rarity: { type: String, enum: RARITIES, required: true, default: "normal" },
     condition: { type: String, enum: CONDITIONS, required: true, default: "new" },
+    // Availability only: > 0 = còn hàng, 0 = hết hàng (decision 2026-12-09). The admin writes 1 or 0;
+    // older documents may hold real counts, which still read as "còn hàng". Orders never change it.
     stock: { type: Number, required: true, min: 0, default: 0 },
     conditionNote: { type: String, default: "" },
     description: { type: String, default: "" },
@@ -19,12 +21,16 @@ const productSchema = new Schema(
     isVisible: { type: Boolean, default: true },
     isNewArrival: { type: Boolean, default: false },
     isFeatured: { type: Boolean, default: false },
+    // Pre-order: stock > 0 = still taking pre-orders; preorderEta is "YYYY-MM" / "YYYY-Qn" / "".
+    isPreorder: { type: Boolean, default: false },
+    preorderEta: { type: String, default: "" },
   },
   { timestamps: true },
 );
 
 productSchema.index({ isVisible: 1, createdAt: -1 });
 productSchema.index({ isVisible: 1, brand: 1 });
+productSchema.index({ isVisible: 1, isPreorder: 1 });
 productSchema.index({ name: "text", code: "text" });
 
 export type ProductDoc = InferSchemaType<typeof productSchema>;

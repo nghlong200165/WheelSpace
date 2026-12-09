@@ -2,34 +2,29 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { addToCart, useCart } from "@/lib/cart";
+import { MAX_QUANTITY, addToCart, useCart } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { QuantityInput } from "./QuantityInput";
 
-// Quantity picker + "Thêm vào giỏ". Never lets the cart exceed the stock shown on the page
-// (the server checks stock again at checkout) and says so when the customer asks for more.
-export function AddToCart({ productId, stock }: { productId: string; stock: number }) {
+// Quantity picker + "Thêm vào giỏ" (or "Đặt trước" for a pre-order). No stock count to respect
+// (decision 2026-12-09): the only cap is the cart's MAX_QUANTITY per model.
+export function AddToCart({ productId, preorder = false }: { productId: string; preorder?: boolean }) {
   const inCart = useCart().find((l) => l.productId === productId)?.quantity ?? 0;
-  const room = Math.max(stock - inCart, 0);
+  const room = Math.max(MAX_QUANTITY - inCart, 0);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const qty = Math.min(quantity, Math.max(room, 1));
-
-  function limitText(): string {
-    if (room === 0) return `Giỏ của bạn đã có đủ ${stock} chiếc còn lại của mẫu này.`;
-    if (inCart > 0) return `Mẫu này còn ${stock} chiếc, giỏ của bạn đã có ${inCart} nên chỉ thêm được ${room}.`;
-    return `Mẫu này chỉ còn ${stock} chiếc.`;
-  }
+  const limitText = `Mỗi mẫu đặt tối đa ${MAX_QUANTITY} chiếc một lần. Cần nhiều hơn, hãy nhắn shop.`;
 
   function add() {
     if (room === 0) {
-      setWarning(limitText());
+      setWarning(limitText);
       return;
     }
-    const added = addToCart(productId, qty, stock);
+    const added = addToCart(productId, qty);
     flyToCart(document.querySelector("[data-gallery-main]"));
-    setMessage(`Đã thêm ${added} sản phẩm vào giỏ.`);
+    setMessage(`Đã thêm ${added} sản phẩm vào giỏ${preorder ? " (pre-order)" : ""}.`);
     setWarning(null);
     setQuantity(1);
   }
@@ -45,14 +40,14 @@ export function AddToCart({ productId, stock }: { productId: string; stock: numb
             setWarning(null);
             setMessage(null);
           }}
-          onExceed={() => setWarning(limitText())}
+          onExceed={() => setWarning(limitText)}
         />
         <button
           type="button"
           onClick={add}
           className="btn-sweep min-h-13 flex-[1_1_200px] cursor-pointer bg-ink px-6 text-[13px] tracking-[0.12em] text-white"
         >
-          THÊM VÀO GIỎ
+          {preorder ? "ĐẶT TRƯỚC" : "THÊM VÀO GIỎ"}
         </button>
       </div>
       {warning && (
@@ -62,7 +57,7 @@ export function AddToCart({ productId, stock }: { productId: string; stock: numb
       )}
       {inCart > 0 && (
         <span className="text-[13px] text-muted">
-          Trong giỏ: {inCart} / {stock} chiếc ·{" "}
+          Trong giỏ: {inCart} chiếc ·{" "}
           <Link href="/cart" className="text-ink underline">
             Xem giỏ hàng
           </Link>

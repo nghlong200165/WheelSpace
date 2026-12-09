@@ -9,7 +9,8 @@ import { ChatIcon, SearchIcon } from "@/components/shop/icons";
 import { BrandChips } from "@/components/shop/BrandChips";
 import { EmptyState } from "@/components/shop/EmptyState";
 import { Suggestions } from "@/components/shop/NotFoundView";
-import { getBrandCounts, getCatalog, getNewArrivals, getStoreSettings } from "@/server/queries/storefront";
+import { StockTabs } from "@/components/shop/StockTabs";
+import { getBrandCounts, getCatalog, getNewArrivals, getStockCounts, getStoreSettings } from "@/server/queries/storefront";
 import {
   CATALOG_PAGE_SIZE,
   SORTS,
@@ -47,16 +48,18 @@ function heading(f: CatalogFilter): { eyebrow: string; title: string } {
     return { eyebrow: rareOnly ? "CHASE & LIMITED" : "HÃNG XE", title };
   }
   if (rareOnly) return { eyebrow: "PHIÊN BẢN ĐẶC BIỆT", title: "Chase & Limited" };
+  if (f.stock.length === 1 && f.stock[0] === "preorder") return { eyebrow: "PRE-ORDER", title: "Hàng sắp về" };
   return { eyebrow: "BỘ SƯU TẬP", title: "Tất cả sản phẩm" };
 }
 
 async function Catalog({ searchParams }: { searchParams: PageProps<"/products">["searchParams"] }) {
   const filter = parseCatalogParams(await searchParams);
-  const [{ items, total, page, pageCount }, settings, brandCounts] = await Promise.all([
+  const [{ items, total, page, pageCount }, settings, brandCounts, stockCounts] = await Promise.all([
     getCatalog(filter),
     getStoreSettings(),
     // Counts ignore brand, sort and page, so they share one cache entry per set of other filters.
     getBrandCounts({ ...filter, brands: [], sort: "newest", page: 1 }),
+    getStockCounts({ ...filter, stock: [], sort: "newest", page: 1 }),
   ]);
   // Nothing matched: offer the newest products instead of a dead end.
   const suggestions = items.length === 0 ? await getNewArrivals(4) : [];
@@ -71,6 +74,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
         <span className="text-xs tracking-[0.2em] text-muted">{eyebrow}</span>
         <h1 className="text-[32px] leading-tight font-light tracking-tight sm:text-[40px]">{title}</h1>
       </div>
+      <StockTabs filter={filter} counts={stockCounts} />
 
       {/* Keyed by the filter so the uncontrolled inputs reset when the URL changes
           without a full reload (e.g. "Xóa bộ lọc", back button). */}

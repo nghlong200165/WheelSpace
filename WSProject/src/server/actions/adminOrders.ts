@@ -63,16 +63,14 @@ export async function cancelOrderAction(_prev: FormState, formData: FormData): P
   if (!status) return { message: "Trạng thái không hợp lệ." };
   const parsed = cancelOrderSchema.safeParse({ reason: text(formData, "reason") });
   if (!parsed.success) return invalidForm(parsed.error);
-  let restocked = false;
   try {
-    ({ restocked } = await cancelOrder(code, status, parsed.data.reason, me.name));
+    await cancelOrder(code, status, parsed.data.reason, me.name);
   } catch (err) {
     return failedForm(err);
   }
-  if (restocked) updateTag(CACHE_TAGS.products);
   after(() => emailOrderStatus(code));
   refresh(code);
-  return { ok: true, message: restocked ? "Đã hủy đơn và hoàn lại tồn kho." : "Đã hủy đơn." };
+  return { ok: true, message: "Đã hủy đơn. Nếu xe được trả lại, nhớ chuyển sản phẩm về \"Còn hàng\"." };
 }
 
 export async function setOrderPaidAction(code: string, paid: boolean): Promise<FormState> {

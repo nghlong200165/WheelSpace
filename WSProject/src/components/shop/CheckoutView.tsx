@@ -16,6 +16,7 @@ import type { PaymentMethod } from "@/lib/schemas/order";
 import type { CartProductDTO } from "@/lib/schemas/product";
 import type { SavedAddress } from "@/lib/schemas/user";
 import { ArrowRightIcon } from "./icons";
+import { preorderNote } from "@/lib/preorder";
 import { SpecPlate } from "./SpecPlate";
 
 type Props = {
@@ -73,11 +74,11 @@ export function CheckoutView({
 
   if (!hydrated || (lines.length > 0 && !products)) return <CheckoutSkeleton />;
 
-  // What can actually be ordered: available lines, quantities capped at the current stock.
+  // What can actually be ordered: lines still on sale and marked "còn hàng" (no stock counts).
   const order = lines.flatMap((line) => {
     const p = products?.get(line.productId);
-    if (!p || !p.available || p.stock === 0) return [];
-    return [{ product: p, quantity: Math.min(line.quantity, p.stock) }];
+    if (!p || !p.available || !p.inStock) return [];
+    return [{ product: p, quantity: line.quantity }];
   });
   const adjusted = lines.some((line) => order.find((o) => o.product.id === line.productId)?.quantity !== line.quantity);
 
@@ -203,11 +204,20 @@ export function CheckoutView({
                 <span className="text-xs text-muted tabular-nums">
                   {formatVnd(product.price)} × {quantity}
                 </span>
+                {product.isPreorder && (
+                  <span className="text-xs text-ink">{preorderNote({ preorder: true, preorderEta: product.preorderEta })}</span>
+                )}
               </div>
               <span className="shrink-0 text-sm tabular-nums">{formatVnd(product.price * quantity)}</span>
             </li>
           ))}
         </ul>
+        {order.some((o) => o.product.isPreorder) && (
+          <p className="border-l-2 border-ink bg-surface px-4 py-3 text-[13px] leading-relaxed">
+            Đơn có hàng <strong className="font-medium">pre-order</strong> (chưa về). Shop giao khi hàng về theo ngày dự kiến ghi ở
+            từng mẫu, có thể trễ theo lịch hãng. Bạn sẽ nhận email khi đơn được giao.
+          </p>
+        )}
         {adjusted && (
           <p className="text-[13px] leading-relaxed text-warning">
             Một số mẫu trong giỏ đã hết hoặc không đủ số lượng nên được bỏ bớt.{" "}

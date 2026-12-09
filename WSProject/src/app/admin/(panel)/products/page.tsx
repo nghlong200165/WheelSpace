@@ -5,6 +5,7 @@ import { buttonPrimary, buttonSecondary } from "@/components/ui/fields";
 import { requireAdmin } from "@/server/auth/session";
 import { getProductStats, listProductsForAdmin } from "@/server/services/products";
 import { formatVnd } from "@/lib/format";
+import { etaShort } from "@/lib/preorder";
 import {
   CONDITIONS,
   CONDITION_LABELS,
@@ -55,7 +56,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[28px] font-normal">Sản phẩm</h1>
           <span className="text-[13px] text-muted">
-            {stats.total} sản phẩm · {stats.outOfStock} hết hàng · {stats.hidden} đang ẩn
+            {stats.total} sản phẩm · {stats.outOfStock} hết hàng · {stats.preorder} pre-order · {stats.hidden} đang ẩn
           </span>
         </div>
         <Link href="/admin/products/new" className={buttonPrimary}>
@@ -126,7 +127,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
               <th scope="col" className="border-b border-line px-3 py-4 font-medium">ĐỘ HIẾM</th>
               <th scope="col" className="border-b border-line px-3 py-4 font-medium">TÌNH TRẠNG</th>
               <th scope="col" className="border-b border-line px-3 py-4 text-right font-medium">GIÁ</th>
-              <th scope="col" className="border-b border-line px-3 py-4 text-right font-medium">TỒN</th>
+              <th scope="col" className="border-b border-line px-3 py-4 text-right font-medium">KHO</th>
               <th scope="col" className="border-b border-line px-3 py-4 font-medium">HIỂN THỊ</th>
               <th scope="col" className="border-b border-line px-5 py-4">
                 <span className="sr-only">Thao tác</span>
@@ -150,8 +151,13 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                 <td className="border-b border-line-soft px-3 py-3.5">{RARITY_LABELS[p.rarity]}</td>
                 <td className="border-b border-line-soft px-3 py-3.5">{CONDITION_LABELS[p.condition]}</td>
                 <td className="border-b border-line-soft px-3 py-3.5 text-right">{formatVnd(p.price)}</td>
-                <td className={`border-b border-line-soft px-3 py-3.5 text-right ${p.stock === 0 ? "text-accent" : ""}`}>
-                  {p.stock}
+                <td className={`border-b border-line-soft px-3 py-3.5 text-right whitespace-nowrap ${p.inStock ? "" : "text-accent"}`}>
+                  {p.isPreorder ? (p.inStock ? "Nhận đặt" : "Hết suất") : p.inStock ? "Còn hàng" : "Hết hàng"}
+                  {p.isPreorder && (
+                    <span className="block text-[11px] tracking-[0.08em] text-muted">
+                      PRE-ORDER{p.preorderEta ? ` · ${etaShort(p.preorderEta)}` : ""}
+                    </span>
+                  )}
                 </td>
                 <td className="border-b border-line-soft px-3 py-3.5">{p.isVisible ? "Hiện" : "Ẩn"}</td>
                 <td className="border-b border-line-soft px-5 py-3.5 text-right">

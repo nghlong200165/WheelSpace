@@ -15,11 +15,13 @@ export const SORT_LABELS: Record<CatalogSort, string> = {
   price_desc: "Giá cao → thấp",
 };
 
-export const STOCK_FILTERS = ["in", "out"] as const;
+// "preorder" = not arrived yet (decision 2026-12-09); "in" / "out" are for products that have arrived.
+export const STOCK_FILTERS = ["in", "preorder", "out"] as const;
 export type StockFilter = (typeof STOCK_FILTERS)[number];
 
 export const STOCK_LABELS: Record<StockFilter, string> = {
-  in: "Còn hàng",
+  in: "Sẵn hàng",
+  preorder: "Pre-order (sắp về)",
   out: "Hết hàng (nhận order)",
 };
 

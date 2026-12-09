@@ -1,11 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { formatVnd } from "@/lib/format";
+import { etaShort } from "@/lib/preorder";
 import { productHref } from "@/lib/slug";
 import { CONDITION_LABELS, type ProductDTO } from "@/lib/schemas/product";
 import { ArrowRightIcon } from "./icons";
 import { QuickAdd } from "./QuickAdd";
 import { SpecPlate } from "./SpecPlate";
+
+// "PRE-ORDER · Q2/2027" (or "HẾT SUẤT" once the pre-order places are gone).
+export function PreorderBadge({ product, className = "" }: { product: Pick<ProductDTO, "inStock" | "preorderEta">; className?: string }) {
+  const eta = etaShort(product.preorderEta);
+  return (
+    <span className={`border border-ink bg-surface px-2 py-0.5 text-tag tracking-eyebrow text-ink sm:px-2.5 sm:py-1 ${className}`}>
+      {!product.inStock ? "PRE-ORDER · HẾT SUẤT" : `PRE-ORDER${eta ? ` · ${eta}` : ""}`}
+    </span>
+  );
+}
 
 export function RarityBadge({ rarity }: { rarity: ProductDTO["rarity"] }) {
   if (rarity === "normal") return null;
@@ -24,6 +35,8 @@ export function RarityBadge({ rarity }: { rarity: ProductDTO["rarity"] }) {
 // `index` staggers the scroll-in animation within a row.
 export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO; sizes: string; index?: number }) {
   const [cover, second] = product.images;
+  // Arrived and sold out ("nhận order" via chat), as opposed to a pre-order with no places left.
+  const soldOut = !product.inStock && !product.isPreorder;
   return (
     <div
       data-card
@@ -61,7 +74,8 @@ export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO
               are too short for two badges, so there "Hết hàng" moves next to the price instead. */}
           <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5 sm:top-3 sm:left-3">
             <RarityBadge rarity={product.rarity} />
-            {product.stock === 0 && (
+            {product.isPreorder && <PreorderBadge product={product} className="hidden sm:inline-block" />}
+            {soldOut && (
               <span className="hidden bg-surface px-2.5 py-1 text-tag tracking-eyebrow text-ink sm:inline-block">HẾT HÀNG</span>
             )}
           </div>
@@ -83,14 +97,19 @@ export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO
                 {CONDITION_LABELS[product.condition].toUpperCase()}
               </span>
             )}
-            {product.stock === 0 && <span className="text-label text-accent sm:hidden">Hết hàng</span>}
+            {soldOut && <span className="text-label text-accent sm:hidden">Hết hàng</span>}
+            {product.isPreorder && (
+              <span className="text-label text-ink sm:hidden">
+                Pre-order{etaShort(product.preorderEta) ? ` · ${etaShort(product.preorderEta)}` : ""}
+              </span>
+            )}
           </span>
         </div>
       </Link>
-      {product.stock > 0 && (
+      {product.inStock && (
         // Outside the link (a button can't sit in an <a>), overlaid on the picture box.
         <div className="pointer-events-none absolute inset-x-2 top-2 aspect-4/3 sm:inset-x-3 sm:top-3">
-          <QuickAdd productId={product.id} name={product.name} stock={product.stock} />
+          <QuickAdd productId={product.id} name={product.name} preorder={product.isPreorder} />
         </div>
       )}
     </div>

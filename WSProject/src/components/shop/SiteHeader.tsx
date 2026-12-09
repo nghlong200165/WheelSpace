@@ -9,7 +9,7 @@ import { CartLink } from "./CartLink";
 import { MainNav } from "./MainNav";
 import { MobileMenu } from "./MobileMenu";
 import { StickyHeader } from "./StickyHeader";
-import { SearchIcon } from "./icons";
+import { SearchOverlay } from "./SearchOverlay";
 
 const POLICY_LINKS = POLICIES.map((p) => ({ href: `/policies/${p.slug}`, label: p.title }));
 
@@ -27,9 +27,7 @@ export function SiteHeader({ brands, contact }: { brands: NavBrand[]; contact: C
         </div>
         <MainNav brands={brands} />
         <div className="-mr-3 flex items-center sm:mr-0 sm:gap-4">
-          <Link href="/products" aria-label="Tìm kiếm" className="flex p-3">
-            <SearchIcon />
-          </Link>
+          <SearchOverlay brands={brands} />
           <Suspense fallback={<AccountLinkFallback />}>
             <AccountLink />
           </Suspense>

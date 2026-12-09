@@ -29,11 +29,13 @@ export function SearchIcon(props: IconProps) {
   );
 }
 
-export function BagIcon(props: IconProps) {
+// Shopping trolley: the cart icon Vietnamese shoppers know from Shopee / Lazada (decision 2026-12-09).
+export function CartIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path d="M6 7h12l-1 13H7L6 7Z" />
-      <path d="M9 7a3 3 0 0 1 6 0" />
+      <path d="M2.5 3.5h2.6l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1l1.7-7.3H6.2" />
+      <circle cx="9.5" cy="20" r="1.4" />
+      <circle cx="17" cy="20" r="1.4" />
     </Svg>
   );
 }

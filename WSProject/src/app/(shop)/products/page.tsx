@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { RoadLoader } from "@/components/motion/MiniCar";
-import { CatalogForm, FilterPanel, FilterSubmitButton } from "@/components/shop/CatalogForm";
+import { CatalogForm, FilterPanel, FilterSubmitButton, FilterToggle } from "@/components/shop/CatalogForm";
 import { Pagination } from "@/components/shop/Pagination";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { ChatIcon, SearchIcon } from "@/components/shop/icons";
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pt-12 sm:px-8 sm:pt-14">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-8 sm:gap-10 sm:px-8 sm:pt-14">
       {/* Filters live in the URL, which is only known at request time. */}
       <Suspense fallback={<CatalogSkeleton />}>
         <Catalog searchParams={searchParams} />
@@ -70,17 +70,54 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
 
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2 sm:gap-3">
         <span className="text-xs tracking-[0.2em] text-muted">{eyebrow}</span>
-        <h1 className="text-[32px] leading-tight font-light tracking-tight sm:text-[40px]">{title}</h1>
+        <h1 className="text-[26px] leading-tight font-light tracking-tight sm:text-[40px]">{title}</h1>
       </div>
       <StockTabs filter={filter} counts={stockCounts} />
 
       {/* Keyed by the filter so the uncontrolled inputs reset when the URL changes
           without a full reload (e.g. "Xóa bộ lọc", back button). */}
       <CatalogForm key={catalogHref(filter, { page: 1 })}>
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
-          <FilterPanel activeCount={activeCount}>
+        {/* Phones: toolbar, then the (collapsible) filters right below it, then the results.
+            lg and up: filters in a left column beside the toolbar and results. */}
+        <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-8">
+          <div className="flex items-center gap-3 border-b border-line pb-4 lg:col-start-2 lg:row-start-1 lg:justify-between lg:pb-5">
+            <FilterToggle activeCount={activeCount} />
+            <span className="text-[13px] text-muted" aria-live="polite">
+              {total === 0 ? (
+                "Không có sản phẩm"
+              ) : (
+                <>
+                  <span className="lg:hidden">{total} mẫu</span>
+                  <span className="hidden lg:inline">{`Hiển thị ${from}–${to} / ${total} sản phẩm`}</span>
+                </>
+              )}
+            </span>
+            <div className="ml-auto flex items-center gap-3 lg:ml-0">
+              {/* Brands are picked with the brand row below; keep them when the form is submitted. */}
+              {filter.brands.map((b) => (
+                <input key={b} type="hidden" name="brand" value={b} />
+              ))}
+              <label htmlFor="sort" className="sr-only text-[13px] text-muted lg:not-sr-only">
+                Sắp xếp
+              </label>
+              <select id="sort" name="sort" defaultValue={filter.sort} className="h-11 border border-line bg-surface px-3 text-sm">
+                {SORTS.map((s) => (
+                  <option key={s} value={s}>
+                    {SORT_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+              <noscript>
+                <button type="submit" className="h-11 border border-ink px-4 text-[13px]">
+                  Áp dụng
+                </button>
+              </noscript>
+            </div>
+          </div>
+
+          <FilterPanel className="lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
             <div className="flex flex-col gap-2">
               <label htmlFor="q" className="text-label tracking-eyebrow">
                 TÌM KIẾM
@@ -117,36 +154,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
             </div>
           </FilterPanel>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-8">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
-              <span className="text-[13px] text-muted" aria-live="polite">
-                {total === 0 ? "Không có sản phẩm" : `Hiển thị ${from}–${to} / ${total} sản phẩm`}
-              </span>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                {/* Brands are picked with the chips below; keep them when the form is submitted. */}
-                {filter.brands.map((b) => (
-                  <input key={b} type="hidden" name="brand" value={b} />
-                ))}
-                <div className="flex items-center gap-3">
-                  <label htmlFor="sort" className="text-[13px] text-muted">
-                    Sắp xếp
-                  </label>
-                  <select id="sort" name="sort" defaultValue={filter.sort} className="h-11 border border-line bg-surface px-3 text-sm">
-                    {SORTS.map((s) => (
-                      <option key={s} value={s}>
-                        {SORT_LABELS[s]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <noscript>
-                  <button type="submit" className="h-11 border border-ink px-4 text-[13px]">
-                    Áp dụng
-                  </button>
-                </noscript>
-              </div>
-            </div>
-
+          <div className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:gap-8">
             <BrandChips filter={filter} counts={brandCounts} />
 
             {items.length > 0 ? (

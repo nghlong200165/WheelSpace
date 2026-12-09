@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCartCount } from "@/lib/cart";
-import { BagIcon } from "./icons";
+import { CartIcon } from "./icons";
 
 // Header cart link with the number of items (read from the browser-side cart). The word "Giỏ hàng"
 // hides between lg and xl, where the full menu leaves no room for it.
@@ -15,7 +15,7 @@ export function CartLink() {
       aria-label={count > 0 ? `Giỏ hàng, ${count} sản phẩm` : "Giỏ hàng"}
       className="relative flex items-center gap-2 p-3 text-[13px] sm:px-0 sm:py-3"
     >
-      <BagIcon />
+      <CartIcon size={20} />
       <span className="sr-only !whitespace-nowrap sm:not-sr-only lg:sr-only xl:not-sr-only">Giỏ hàng</span>
       {count > 0 && (
         // Keyed by the count so each change replays the bump.

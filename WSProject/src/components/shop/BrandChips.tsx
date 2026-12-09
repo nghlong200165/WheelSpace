@@ -31,12 +31,12 @@ export function BrandChips({ filter, counts }: { filter: CatalogFilter; counts: 
     });
 
   return (
-    <nav aria-label="Lọc theo hãng xe" className="flex flex-col gap-2">
+    <nav aria-label="Lọc theo hãng xe" className="flex flex-col gap-1 sm:gap-2">
       <span className="text-label tracking-eyebrow text-muted">HÃNG XE</span>
       {/* Phones: one row edge to edge, scrolling sideways, its right edge fading out. Wider screens: wraps, every brand in view. */}
       <ul className="-mx-4 flex snap-x scroll-px-4 gap-x-7 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)] sm:mx-0 sm:flex-wrap sm:gap-x-9 sm:overflow-visible sm:px-0 sm:[mask-image:none]">
         <li className="brand-tile shrink-0 snap-start" style={{ "--i": 0 } as React.CSSProperties}>
-          <Item href={catalogHref(filter, { brands: [], page: 1 })} label="TẤT CẢ" count={total} on={!anySelected} dim={anySelected} />
+          <Item href={catalogHref(filter, { brands: [], page: 1 })} label="MỌI HÃNG" count={total} on={!anySelected} dim={anySelected} />
         </li>
         {shown.map((brand, i) => (
           // Revealed brands rise in one after another from the button.

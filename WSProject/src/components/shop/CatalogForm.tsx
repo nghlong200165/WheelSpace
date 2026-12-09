@@ -5,6 +5,8 @@ import { createContext, useContext, useRef, useState, type ChangeEvent, type For
 
 // true while the visitor has changed filters that are not applied yet.
 const DirtyContext = createContext(false);
+// Phones: whether the filter panel is open (toggled from the toolbar above the results).
+const OpenContext = createContext<{ open: boolean; toggle: () => void }>({ open: false, toggle: () => {} });
 
 // GET form around the whole catalog (client-side navigation to /products?...).
 // Filters apply only when the visitor presses "Tìm kiếm" (or Enter in the search box);
@@ -13,6 +15,7 @@ const DirtyContext = createContext(false);
 export function CatalogForm({ children }: { children: ReactNode }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [dirty, setDirty] = useState(false);
+  const [open, setOpen] = useState(false);
 
   function onChange(e: ChangeEvent<HTMLFormElement>) {
     if ((e.target as unknown as HTMLElement).tagName === "SELECT") formRef.current?.requestSubmit();
@@ -30,7 +33,9 @@ export function CatalogForm({ children }: { children: ReactNode }) {
 
   return (
     <Form ref={formRef} action="/products" scroll={false} onChange={onChange} onSubmit={onSubmit} className="contents">
-      <DirtyContext value={dirty}>{children}</DirtyContext>
+      <DirtyContext value={dirty}>
+        <OpenContext value={{ open, toggle: () => setOpen((o) => !o) }}>{children}</OpenContext>
+      </DirtyContext>
     </Form>
   );
 }
@@ -49,24 +54,36 @@ export function FilterSubmitButton() {
   );
 }
 
-// Filters stay open on desktop; on phones they collapse behind a "Bộ lọc" button.
-export function FilterPanel({ activeCount, children }: { activeCount: number; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+// Filters stay open on desktop; on phones they collapse behind the "Bộ lọc" button (FilterToggle).
+export function FilterPanel({ className = "", children }: { className?: string; children: ReactNode }) {
+  const { open } = useContext(OpenContext);
   return (
-    <div className="flex flex-col gap-4 lg:w-60 lg:shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls="catalog-filters"
-        className="flex min-h-11 cursor-pointer items-center justify-between border border-line bg-surface px-4 text-[13px] tracking-[0.12em] lg:hidden"
-      >
-        BỘ LỌC{activeCount > 0 ? ` (${activeCount})` : ""}
-        <span aria-hidden="true">{open ? "−" : "+"}</span>
-      </button>
-      <div id="catalog-filters" className={`${open ? "flex" : "hidden"} flex-col gap-9 lg:flex`}>
-        {children}
-      </div>
+    <div id="catalog-filters" className={`${open ? "flex" : "hidden"} flex-col gap-9 border-b border-line pb-8 lg:flex lg:border-0 lg:pb-0 ${className}`}>
+      {children}
     </div>
+  );
+}
+
+// Phones only: "Bộ lọc (n)" in the toolbar above the results.
+export function FilterToggle({ activeCount }: { activeCount: number }) {
+  const { open, toggle } = useContext(OpenContext);
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-expanded={open}
+      aria-controls="catalog-filters"
+      className={`flex h-11 shrink-0 cursor-pointer items-center gap-2 border px-3.5 text-[13px] tracking-[0.12em] lg:hidden ${
+        open || activeCount > 0 ? "border-ink bg-ink text-white" : "border-line bg-surface"
+      }`}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+        <circle cx="16" cy="6" r="2" />
+        <circle cx="10" cy="12" r="2" />
+        <circle cx="18" cy="18" r="2" />
+      </svg>
+      BỘ LỌC{activeCount > 0 ? ` (${activeCount})` : ""}
+    </button>
   );
 }

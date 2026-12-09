@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
+import { contactLinks } from "@/lib/contact-links";
 import { POLICIES } from "@/lib/policies";
 import type { AboutDTO } from "@/lib/schemas/about";
 import type { SettingsDTO } from "@/lib/schemas/settings";
 
 export function SiteFooter({ settings, about }: { settings: SettingsDTO; about: AboutDTO }) {
-  const { messengerUrl, contactPhone, contactEmail, zaloPhone, instagramUsername } = settings;
+  const { contactPhone, contactEmail } = settings;
+  const contacts = contactLinks(settings);
   const { businessName, ownerName, taxCode, address } = about;
   // Seller disclosure required of sales websites (e-commerce law), from Admin → Giới thiệu shop.
   const seller = [
@@ -38,26 +40,14 @@ export function SiteFooter({ settings, about }: { settings: SettingsDTO; about: 
             </Link>
           ))}
         </div>
-        {(zaloPhone || instagramUsername || messengerUrl || contactPhone || contactEmail) && (
+        {contacts.length > 0 && (
           <div className="flex flex-col gap-3">
             <span className="text-label tracking-eyebrow text-ink">NHẮN SHOP</span>
-            {zaloPhone && (
-              <a href={`https://zalo.me/${zaloPhone}`} target="_blank" rel="noopener noreferrer">
-                Zalo: {zaloPhone.replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3")}
+            {contacts.map((c) => (
+              <a key={c.href} href={c.href} {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                {c.label}
               </a>
-            )}
-            {instagramUsername && (
-              <a href={`https://ig.me/m/${instagramUsername}`} target="_blank" rel="noopener noreferrer">
-                Nhắn Instagram
-              </a>
-            )}
-            {messengerUrl && (
-              <a href={messengerUrl} target="_blank" rel="noopener noreferrer">
-                Nhắn Messenger
-              </a>
-            )}
-            {contactPhone && <a href={`tel:${contactPhone.replace(/\s/g, "")}`}>{contactPhone}</a>}
-            {contactEmail && <a href={`mailto:${contactEmail}`}>{contactEmail}</a>}
+            ))}
           </div>
         )}
       </div>

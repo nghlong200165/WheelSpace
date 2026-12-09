@@ -43,7 +43,7 @@ export function AccountMenu({ name, firstName }: { name: string; firstName: stri
         className="flex cursor-pointer items-center gap-2 p-3 text-[13px] sm:px-0 sm:py-3"
       >
         <UserIcon />
-        <span className="sr-only sm:not-sr-only sm:max-w-24 sm:truncate">{firstName}</span>
+        <span className="sr-only sm:not-sr-only sm:max-w-24 sm:truncate lg:sr-only xl:not-sr-only">{firstName}</span>
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`hidden transition-transform sm:block ${open ? "rotate-180" : ""}`}>
           <path d="m6 9 6 6 6-6" />
         </svg>

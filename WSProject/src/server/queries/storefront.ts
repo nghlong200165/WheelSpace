@@ -12,7 +12,8 @@ import {
   listRareProducts,
   listSitemapProducts,
 } from "../services/products";
-import { CATALOG_PAGE_SIZE, type CatalogFilter } from "@/lib/schemas/catalog";
+import { isBrand, type Brand } from "@/lib/brands";
+import { CATALOG_PAGE_SIZE, parseCatalogParams, type CatalogFilter } from "@/lib/schemas/catalog";
 import type { ProductDTO } from "@/lib/schemas/product";
 import { getAbout, getSettings } from "../services/settings";
 
@@ -53,6 +54,18 @@ export async function getBrandCounts(filter: CatalogFilter) {
   cacheTag(CACHE_TAGS.products);
   cacheLife("hours");
   return countProductsByBrand(filter);
+}
+
+// Header "Hãng xe" menu: every brand with visible products, A to Z, "Khác" last.
+export async function getNavBrands(): Promise<{ brand: Brand; count: number }[]> {
+  "use cache";
+  cacheTag(CACHE_TAGS.products);
+  cacheLife("hours");
+  const counts = await countProductsByBrand(parseCatalogParams({}));
+  return Object.entries(counts)
+    .filter((entry): entry is [Brand, number] => isBrand(entry[0]))
+    .map(([brand, count]) => ({ brand, count }))
+    .sort((a, b) => (a.brand === "Khác" ? 1 : b.brand === "Khác" ? -1 : a.brand.localeCompare(b.brand)));
 }
 
 export async function getBrandShowcase(limit = 8) {

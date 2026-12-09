@@ -10,7 +10,7 @@ export async function AccountLink() {
     return (
       <Link href="/login" className="flex items-center gap-2 p-3 text-[13px] sm:px-0 sm:py-3">
         <UserIcon />
-        <span className="sr-only sm:not-sr-only">Đăng nhập</span>
+        <span className="sr-only whitespace-nowrap sm:not-sr-only lg:sr-only xl:not-sr-only">Đăng nhập</span>
       </Link>
     );
   }
@@ -22,7 +22,7 @@ export function AccountLinkFallback() {
   return (
     <Link href="/account" className="flex items-center gap-2 p-3 text-[13px] sm:px-0 sm:py-3">
       <UserIcon />
-      <span className="sr-only sm:not-sr-only">Tài khoản</span>
+      <span className="sr-only whitespace-nowrap sm:not-sr-only lg:sr-only xl:not-sr-only">Tài khoản</span>
     </Link>
   );
 }

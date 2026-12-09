@@ -23,7 +23,7 @@ export function ProductRail({
   const scroll = (dir: number) => rail.current?.scrollBy({ left: dir * rail.current.clientWidth * 0.8, behavior: "smooth" });
 
   return (
-    <section className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pt-28 sm:px-8">
+    <section className="mx-auto flex w-full max-w-page flex-col gap-10 px-4 pt-28 sm:px-8">
       <div className="flex items-end justify-between gap-6">
         <div data-reveal className="flex flex-col gap-3">
           <span className="text-[13px] tracking-[0.14em] text-accent tabular-nums">{eyebrow}</span>

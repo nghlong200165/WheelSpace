@@ -107,7 +107,7 @@ function Item({
       className={`group/brand relative flex items-start gap-1 py-3.5 text-xs tracking-eyebrow whitespace-nowrap transition-colors duration-300 hover:text-ink ${on ? "text-ink" : empty ? "text-ink/35" : dim ? "text-muted" : "text-ink"}`}
     >
       <span className={on ? "font-medium" : ""}>{label}</span>
-      <sup className="top-0 text-[10px] tracking-normal text-muted tabular-nums">{count}</sup>
+      <sup className="top-0 text-[11px] tracking-normal text-muted tabular-nums">{count}</sup>
       {on && removable && (
         <span aria-hidden="true" className={`ml-0.5 text-[13px] leading-none text-accent transition-transform duration-300 ${ease} starting:scale-0`}>
           ×

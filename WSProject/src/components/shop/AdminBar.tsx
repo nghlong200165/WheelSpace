@@ -10,7 +10,7 @@ export async function AdminBar() {
   if (!admin) return null;
   return (
     <div className="bg-ink text-[12px] text-white">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-8">
+      <div className="mx-auto flex max-w-page items-center justify-between gap-4 px-4 py-2 sm:px-8">
         <span className="flex min-w-0 items-center gap-2 truncate">
           <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
           <span className="tracking-eyebrow">QUẢN TRỊ</span>

@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Tài khoản", robots: { index: fals
 
 export default function AccountPage() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-14 sm:px-8">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-12 px-4 py-14 sm:px-8">
       <div className="flex flex-col gap-3">
         <span className="text-xs tracking-[0.2em] text-muted">TÀI KHOẢN</span>
         <h1 className="text-4xl font-light tracking-tight">Tài khoản của tôi</h1>

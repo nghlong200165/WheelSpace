@@ -19,7 +19,7 @@ export function SiteFooter({ settings, about }: { settings: SettingsDTO; about: 
   return (
     <footer className="mt-28 border-t border-line">
       {/* Phones: brand on its own row, then the link columns two by two. */}
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 pt-12 pb-6 text-[13px] text-muted sm:flex sm:flex-wrap sm:justify-between sm:gap-10 sm:px-8">
+      <div className="mx-auto grid max-w-page grid-cols-2 gap-x-6 gap-y-10 px-4 pt-12 pb-6 text-[13px] text-muted sm:flex sm:flex-wrap sm:justify-between sm:gap-10 sm:px-8">
         <div className="col-span-2 flex max-w-80 flex-col gap-3">
           <Link href="/" aria-label="WheelSpace, về trang chủ" className="group self-start text-sm text-ink">
             <Logo size={20} />
@@ -51,7 +51,7 @@ export function SiteFooter({ settings, about }: { settings: SettingsDTO; about: 
           </div>
         )}
       </div>
-      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 pb-10 text-xs leading-relaxed text-muted sm:px-8">
+      <div className="mx-auto flex max-w-page flex-col gap-1.5 px-4 pb-10 text-xs leading-relaxed text-muted sm:px-8">
         {seller.length > 0 && (
           <div className="mb-4 flex flex-col gap-1 border-t border-line pt-6">
             <p>{seller.join(" · ")}</p>

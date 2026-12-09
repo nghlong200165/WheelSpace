@@ -17,7 +17,7 @@ const POLICY_LINKS = POLICIES.map((p) => ({ href: `/policies/${p.slug}`, label: 
 export function SiteHeader({ brands, contact }: { brands: NavBrand[]; contact: ContactSettings }) {
   return (
     <StickyHeader>
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-x-2 px-4 py-1.5 sm:gap-x-6 sm:px-8 lg:py-4 xl:gap-x-8">
+      <div className="mx-auto flex max-w-page items-center justify-between gap-x-2 px-4 py-1.5 sm:gap-x-6 sm:px-8 lg:py-4 xl:gap-x-8">
         <div className="flex items-center gap-1">
           <MobileMenu brands={brands} policies={POLICY_LINKS} contacts={contactLinks(contact)} />
           {/* Slightly smaller on the narrowest phones (360px), so ☰, logo and the three icons fit on one row. */}

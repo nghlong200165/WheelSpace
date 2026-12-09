@@ -15,7 +15,7 @@ export async function NotFoundView({
 }) {
   const suggestions = await getNewArrivals(4);
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-24 px-4 pt-16 sm:px-8 sm:pt-20">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-24 px-4 pt-16 sm:px-8 sm:pt-20">
       <EmptyState large eyebrow="404" title={title} text={text}>
         <Link href="/products" className="btn-sweep inline-flex items-center gap-2.5 bg-ink px-7 py-4 text-[13px] tracking-[0.12em] text-white hover:text-white">
           XEM BỘ SƯU TẬP <ArrowRightIcon size={16} />

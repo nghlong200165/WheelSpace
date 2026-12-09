@@ -58,7 +58,7 @@ export default async function HomePage() {
   return (
     <>
       {/* Hero. data-hero drives the once-per-session "corner entry" (globals.css). */}
-      <section className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-14 px-4 pt-12 sm:px-8 sm:pt-18">
+      <section className="mx-auto flex w-full max-w-page flex-wrap items-center gap-14 px-4 pt-12 sm:px-8 sm:pt-18">
         <HeroSeen />
         <div className="flex flex-[1_1_380px] flex-col gap-7">
           <span data-hero="fade" className="text-xs tracking-[0.2em] text-muted">
@@ -165,7 +165,7 @@ export default async function HomePage() {
       {/* Chase & Limited */}
       {rareProducts.length > 0 && (
         <Spotlight className="mt-32 bg-[#0d0d0d] text-white">
-          <div className="relative mx-auto flex max-w-7xl flex-col gap-12 px-4 py-28 sm:px-8">
+          <div className="relative mx-auto flex max-w-page flex-col gap-12 px-4 py-28 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-8">
               <div data-reveal className="flex flex-col gap-3">
                 <span className="text-[13px] tracking-[0.14em] text-[#ff5a64] tabular-nums">04 — CHASE &amp; LIMITED</span>
@@ -235,7 +235,7 @@ export default async function HomePage() {
       )}
 
       {/* Order on request */}
-      <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pt-30 sm:px-8 lg:grid-cols-[1.2fr_1fr]">
+      <section className="mx-auto grid w-full max-w-page items-center gap-12 px-4 pt-30 sm:px-8 lg:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col items-start">
           <span data-reveal className="text-[13px] tracking-[0.14em] text-accent tabular-nums">
             05 — NHẬN ORDER
@@ -272,7 +272,7 @@ export default async function HomePage() {
       </section>
 
       {/* Promises */}
-      <section className="mx-auto grid w-full max-w-7xl grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-8 px-4 pt-28 sm:px-8">
+      <section className="mx-auto grid w-full max-w-page grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-8 px-4 pt-28 sm:px-8">
         {PROMISES.map((item, i) => (
           <div key={item.title} data-reveal style={stagger(i)} className="flex flex-col gap-2 border-t border-ink pt-5">
             <span className="text-sm font-medium">{item.title}</span>

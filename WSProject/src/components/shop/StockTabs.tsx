@@ -30,7 +30,7 @@ export function StockTabs({ filter, counts }: { filter: CatalogFilter; counts: R
             } ${on ? "bg-ink text-white hover:text-white" : "text-ink/75 hover:bg-ground hover:text-ink"}`}
           >
             {t.label}
-            <span className={`text-[10px] tabular-nums ${on ? "text-white/70" : "text-muted"}`}>{n}</span>
+            <span className={`text-[11px] tabular-nums ${on ? "text-white/70" : "text-muted"}`}>{n}</span>
           </Link>
         );
       })}

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PoliciesPage() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-14 sm:px-8">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-12 px-4 py-14 sm:px-8">
       <div className="flex flex-col gap-4">
         <span className="text-xs tracking-[0.2em] text-muted">CHÍNH SÁCH</span>
         <h1 className="text-[clamp(36px,5vw,56px)] leading-[1.05] font-extralight tracking-tight">

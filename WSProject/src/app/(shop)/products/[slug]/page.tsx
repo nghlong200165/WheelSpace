@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
 
 export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col px-4 pt-6 sm:px-8 sm:pt-8">
+    <div className="mx-auto flex w-full max-w-page flex-col px-4 pt-6 sm:px-8 sm:pt-8">
       {/* The slug comes from the URL, which is only known at request time. */}
       <Suspense fallback={<ProductSkeleton />}>
         <ProductDetail params={params} />

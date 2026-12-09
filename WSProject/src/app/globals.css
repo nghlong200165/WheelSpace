@@ -2,6 +2,8 @@
 
 /* Design tokens from the wireframe: https://claude.ai/artifact/R7DLqD6UVgxFdshyNYvB2w */
 @theme {
+  /* Full HD screens and up (see max-w-page). */
+  --breakpoint-3xl: 112.5rem;
   --color-ground: #f6f5f2;
   --color-surface: #ffffff;
   --color-ink: #121212;
@@ -27,10 +29,17 @@
     font-size: 11px;
   }
 }
+/* Badges on product photos (LIMITED, CHASE, HẾT HÀNG). 11px is the smallest text on the site. */
 @utility text-tag {
   font-size: 11px;
-  @media (width >= 40rem) {
-    font-size: 10px;
+}
+
+/* Storefront page width: 80rem (1280px), widened to 90rem (1440px) on Full HD screens and up, where
+   1280px only filled two thirds of the screen. Laptops (up to 1536px) are unchanged. */
+@utility max-w-page {
+  max-width: 80rem;
+  @variant 3xl {
+    max-width: 90rem;
   }
 }
 

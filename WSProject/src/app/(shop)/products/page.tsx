@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-8 sm:gap-10 sm:px-8 sm:pt-14">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-4 pt-8 sm:gap-10 sm:px-8 sm:pt-14">
       {/* Filters live in the URL, which is only known at request time. */}
       <Suspense fallback={<CatalogSkeleton />}>
         <Catalog searchParams={searchParams} />
@@ -158,7 +158,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
             <BrandChips filter={filter} counts={brandCounts} />
 
             {items.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3 3xl:grid-cols-4">
                 {items.map((p, i) => (
                   <ProductCard key={p.id} product={p} index={i} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 30vw, 50vw" />
                 ))}
@@ -225,7 +225,7 @@ function CatalogSkeleton() {
   return (
     <div className="flex flex-col gap-10" aria-hidden="true">
       <div className="h-12 w-64 bg-placeholder" />
-      <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3 lg:ml-72">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3 3xl:grid-cols-4 lg:ml-72">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex flex-col gap-4">
             <div className="relative aspect-4/3">

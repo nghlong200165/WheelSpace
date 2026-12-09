@@ -21,7 +21,7 @@ export default async function PolicyPage({ params }: PageProps<"/policies/[slug]
   const settings = await getStoreSettings();
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-14 sm:px-8">
+    <div className="mx-auto flex w-full max-w-page flex-col gap-12 px-4 py-14 sm:px-8">
       <div className="flex flex-col gap-4">
         <Link href="/policies" className="self-start text-xs tracking-[0.2em] text-muted">
           CHÍNH SÁCH

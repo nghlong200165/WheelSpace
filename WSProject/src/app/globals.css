@@ -295,6 +295,17 @@ html:not(.hero-seen) [data-hero="streak"] {
   }
 }
 
+/* Catalog brand filter: names rise in one after another (stagger with --i) the first time the row shows. */
+.brand-tile {
+  animation: brand-tile-in 0.7s var(--ease-out-expo) calc(var(--i, 0) * 55ms) both;
+}
+@keyframes brand-tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -172,7 +172,7 @@ npm run db:down        # Tắt MongoDB
 - **Tự deploy khi push lên nhánh `dev`.** Nhánh mặc định trên GitHub **đang là `dev`** (đổi tạm vì `main` chỉ có README). Khi merge vào `main` thì đổi lại mặc định và Production Branch trên Vercel.
 - **Database:** MongoDB Atlas, Cluster0 free (M0), Hong Kong, database `wheelspace`, user `wheelspace_app`, IP Access `0.0.0.0/0`. Đã seed 10 sản phẩm mẫu. Dữ liệu tách riêng với Docker trên máy. Cluster free tự pause nếu lâu không dùng, khi đó vào Atlas bấm Resume.
 - **Biến trên Vercel:** `MONGODB_URI`, `SESSION_SECRET`. Chưa đặt `ADMIN_*` nên admin bị khóa. Chưa có Cloudinary nên ảnh chưa hiện (`STORAGE_PROVIDER=local` không ghi được trên Vercel).
-- **Việc nên làm:** đặt Function Region = Hong Kong (hkg1) cho gần DB. Thêm Cloudinary nếu cần ảnh.
+- **Function Region = Hong Kong (hkg1)**, đặt trong `vercel.json` (2026-12-09), cạnh Atlas Hong Kong. Trước đó chạy ở `iad1` (Mỹ): trang Sản phẩm mất 1,2–5,8 giây vì mỗi truy vấn DB đi vòng Thái Bình Dương.
 
 ## 6. Biến môi trường & cấu hình
 

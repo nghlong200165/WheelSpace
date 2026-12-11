@@ -47,3 +47,8 @@ export function preorderNote(item: { preorder: boolean; preorderEta: string }): 
   if (!item.preorder) return "";
   return item.preorderEta ? `Pre-order · dự kiến ${etaLabel(item.preorderEta)}` : "Pre-order · chưa có lịch về";
 }
+
+// "Box" / "Card" for an ordered item ("" on orders from before packaging versions).
+export function packagingNote(item: { packaging: "box" | "card" | "" }): string {
+  return item.packaging === "box" ? "Box" : item.packaging === "card" ? "Card" : "";
+}

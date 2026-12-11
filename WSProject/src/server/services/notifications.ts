@@ -3,7 +3,7 @@ import { notifier } from "../integrations/notify";
 import { getOrderForAdmin } from "./orders";
 import { formatVnd } from "@/lib/format";
 import { PAYMENT_METHOD_LABELS } from "@/lib/schemas/order";
-import { preorderNote } from "@/lib/preorder";
+import { packagingNote, preorderNote } from "@/lib/preorder";
 import { SITE_URL } from "@/lib/site-url";
 
 // Telegram HTML: only <, > and & need escaping in text.
@@ -20,7 +20,7 @@ export function newOrderMessage(order: NonNullable<Awaited<ReturnType<typeof get
     `👤 ${esc(c.name)} · <code>${esc(c.phone)}</code>`,
     `📍 ${esc([c.address, c.ward, c.province].filter(Boolean).join(", "))}`,
     "",
-    ...order.items.map((i) => `• ${esc(i.name)} (${esc(i.code)}) × ${i.quantity}: ${formatVnd(i.price * i.quantity)}${preorderNote(i) ? ` [${preorderNote(i)}]` : ""}`),
+    ...order.items.map((i) => `• ${esc(i.name)} (${esc(i.code)}${packagingNote(i) ? `, ${packagingNote(i)}` : ""}) × ${i.quantity}: ${formatVnd(i.price * i.quantity)}${preorderNote(i) ? ` [${preorderNote(i)}]` : ""}`),
     "",
     `Tạm tính ${formatVnd(order.subtotal)} · Ship ${order.shippingFee === 0 ? "miễn phí" : formatVnd(order.shippingFee)}`,
     `💰 <b>Tổng: ${formatVnd(order.total)}</b>`,

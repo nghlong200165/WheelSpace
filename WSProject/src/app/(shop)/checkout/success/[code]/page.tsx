@@ -11,7 +11,7 @@ import { canViewOrder } from "@/server/auth/order-access";
 import { getStoreSettings } from "@/server/queries/storefront";
 import { getOrderSummary } from "@/server/services/orders";
 import { formatVnd } from "@/lib/format";
-import { preorderNote } from "@/lib/preorder";
+import { packagingNote, preorderNote } from "@/lib/preorder";
 import { PAYMENT_METHOD_LABELS } from "@/lib/schemas/order";
 
 export const metadata: Metadata = { title: "Đặt hàng thành công", robots: { index: false } };
@@ -61,9 +61,9 @@ async function OrderPlaced({ params }: { params: PageProps<"/checkout/success/[c
       <section className="flex flex-col gap-4 border-t border-line pt-8">
         <ul className="flex flex-col gap-2 text-sm">
           {order.items.map((item) => (
-            <li key={item.code} className="flex justify-between gap-4">
+            <li key={`${item.code}-${item.packaging}`} className="flex justify-between gap-4">
               <span>
-                {item.name} <span className="text-muted">× {item.quantity}</span>
+                {item.name} <span className="text-muted">{packagingNote(item) && `· ${packagingNote(item)} `}× {item.quantity}</span>
                 {preorderNote(item) && <span className="block text-xs text-muted">{preorderNote(item)}</span>}
               </span>
               <span className="tabular-nums">{formatVnd(item.price * item.quantity)}</span>

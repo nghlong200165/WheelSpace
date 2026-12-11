@@ -91,7 +91,10 @@ export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO
           <span className="text-[15px] leading-snug font-medium">{product.name}</span>
           {/* "New" is the norm, so only Lướt / Used are called out. */}
           <span className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
-            {formatVnd(product.price)}
+            <span>
+              {product.maxPrice > product.price && <span className="text-muted">từ </span>}
+              {formatVnd(product.price)}
+            </span>
             {product.condition !== "new" && (
               <span className="border border-line px-1.5 text-tag tracking-eyebrow text-muted">
                 {CONDITION_LABELS[product.condition].toUpperCase()}
@@ -106,10 +109,10 @@ export function ProductCard({ product, sizes, index = 0 }: { product: ProductDTO
           </span>
         </div>
       </Link>
-      {product.inStock && (
+      {product.variants.length === 1 && product.inStock && (
         // Outside the link (a button can't sit in an <a>), overlaid on the picture box.
         <div className="pointer-events-none absolute inset-x-2 top-2 aspect-4/3 sm:inset-x-3 sm:top-3">
-          <QuickAdd productId={product.id} name={product.name} preorder={product.isPreorder} />
+          <QuickAdd productId={product.id} pack={product.variants[0].kind} stock={product.variants[0].stock} name={product.name} preorder={product.isPreorder} />
         </div>
       )}
     </div>

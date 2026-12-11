@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { RoadLoader } from "@/components/motion/MiniCar";
 import { AdminEditProductLink } from "@/components/shop/AdminBar";
-import { AddToCart } from "@/components/shop/AddToCart";
+import { VariantBuy } from "@/components/shop/VariantBuy";
 import { PreorderBadge, ProductCard, RarityBadge } from "@/components/shop/ProductCard";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { WishlistButton } from "@/components/shop/WishlistButton";
@@ -14,7 +14,7 @@ import { getProductBySlug, getRelatedProducts, getStoreSettings } from "@/server
 import { formatVnd } from "@/lib/format";
 import { etaLabel } from "@/lib/preorder";
 import { productHref, productSlug } from "@/lib/slug";
-import { CONDITION_LABELS, RARITY_LABELS, type ProductDTO } from "@/lib/schemas/product";
+import { CONDITION_LABELS, PACKAGING_HINTS, PACKAGING_LABELS, RARITY_LABELS, type ProductDTO } from "@/lib/schemas/product";
 
 // Old ids and outdated slugs (product renamed) move permanently to the current slug.
 async function loadProduct(params: PageProps<"/products/[slug]">["params"]) {
@@ -59,7 +59,6 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
   if (!product) notFound();
   const href = productHref(product);
   const [related, settings] = await Promise.all([getRelatedProducts(product, 4), getStoreSettings()]);
-  const soldOut = !product.inStock;
   const eta = etaLabel(product.preorderEta);
 
   return (
@@ -106,7 +105,10 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
               {product.code} · {product.brand.toUpperCase()} · TỈ LỆ 1:64
             </span>
             <h1 className="text-[28px] leading-tight font-light tracking-tight sm:text-4xl">{product.name}</h1>
-            <span className="text-2xl">{formatVnd(product.price)}</span>
+            <span className="text-2xl">
+              {formatVnd(product.price)}
+              {product.maxPrice > product.price && ` – ${formatVnd(product.maxPrice)}`}
+            </span>
           </div>
 
           <div className="flex flex-col gap-5 border-y border-line py-7">
@@ -121,29 +123,27 @@ async function ProductDetail({ params }: { params: PageProps<"/products/[slug]">
                     Theo lịch của hãng, có thể về trễ hơn. Shop giao ngay khi hàng về và báo bạn qua email.
                   </span>
                 </div>
-                {soldOut ? (
-                  <SoldOutBox
-                    messengerUrl={settings.messengerUrl}
-                    phone={settings.contactPhone}
-                    status="● Đã hết suất pre-order"
-                    text="Nhắn tin để shop báo khi có thêm suất hoặc khi hàng về."
-                  />
-                ) : (
-                  <>
-                    <span className="text-[13px] text-success">● Đang nhận đặt trước</span>
-                    <AddToCart productId={product.id} preorder />
-                  </>
-                )}
+                <VariantBuy
+                  productId={product.id}
+                  variants={product.variants}
+                  preorder
+                  soldOut={
+                    <SoldOutBox
+                      messengerUrl={settings.messengerUrl}
+                      phone={settings.contactPhone}
+                      status="● Đã hết suất pre-order"
+                      text="Nhắn tin để shop báo khi có thêm suất hoặc khi hàng về."
+                    />
+                  }
+                />
               </div>
-            ) : soldOut ? (
-              <SoldOutBox messengerUrl={settings.messengerUrl} phone={settings.contactPhone} />
             ) : (
-              <>
-                <span className="text-[13px] text-success">
-                  ● Còn hàng, giao ngay
-                </span>
-                <AddToCart productId={product.id} />
-              </>
+              <VariantBuy
+                productId={product.id}
+                variants={product.variants}
+                preorder={false}
+                soldOut={<SoldOutBox messengerUrl={settings.messengerUrl} phone={settings.contactPhone} />}
+              />
             )}
             <Suspense fallback={<WishlistButton productId={product.id} saved={false} loginNext={href} />}>
               <WishlistSlot productId={product.id} loginNext={href} />
@@ -192,6 +192,7 @@ function ProductFacts({ product }: { product: ProductDTO }) {
     ],
     ["Độ hiếm", RARITY_LABELS[product.rarity]],
     ["Tình trạng", CONDITION_LABELS[product.condition]],
+    ["Đóng gói", product.variants.map((v) => `${PACKAGING_LABELS[v.kind]} (${PACKAGING_HINTS[v.kind].toLowerCase()})`).join(" · ")],
   ];
   if (product.conditionNote) rows.push(["Ghi chú", product.conditionNote]);
   if (product.isPreorder) rows.push(["Dự kiến về", `${etaLabel(product.preorderEta)} (pre-order)`]);

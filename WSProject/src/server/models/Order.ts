@@ -11,6 +11,8 @@ const orderItemSchema = new Schema(
     price: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
     image: { type: String, default: null },
+    // Packaging version (Box / Card); "" on orders from before versions.
+    packaging: { type: String, default: "" },
     // Pre-order line (not arrived when ordered) and its announced release, "YYYY-MM" / "YYYY-Qn" / "".
     preorder: { type: Boolean, default: false },
     preorderEta: { type: String, default: "" },
@@ -54,8 +56,8 @@ const orderSchema = new Schema(
     cancelReason: { type: String, default: "" },
     // Staff notes, never shown to the customer.
     internalNote: { type: String, default: "" },
-    // Legacy: true on orders placed while checkout still counted stock (before 2026-12-09). Nothing
-    // reads it for stock any more; orders never change product availability.
+    // Checkout sets this when it takes the items out of stock; cancelling puts them back only then.
+    // False on sample orders and on those placed while stock was not counted (2026-12-09 → 2026-12-11).
     stockDeducted: { type: Boolean, default: false },
     // payOS requires a numeric order code; kept separate from our human-readable code.
     payosOrderCode: { type: Number, default: null },

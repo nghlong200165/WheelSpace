@@ -13,6 +13,7 @@ import {
   RARITY_LABELS,
   type Condition,
   type Rarity,
+  PACKAGING_LABELS,
 } from "@/lib/schemas/product";
 
 export const metadata: Metadata = { title: "Sản phẩm" };
@@ -127,7 +128,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
               <th scope="col" className="border-b border-line px-3 py-4 font-medium">ĐỘ HIẾM</th>
               <th scope="col" className="border-b border-line px-3 py-4 font-medium">TÌNH TRẠNG</th>
               <th scope="col" className="border-b border-line px-3 py-4 text-right font-medium">GIÁ</th>
-              <th scope="col" className="border-b border-line px-3 py-4 text-right font-medium">KHO</th>
+              <th scope="col" className="border-b border-line px-3 py-4 text-right font-medium">TỒN</th>
               <th scope="col" className="border-b border-line px-3 py-4 font-medium">HIỂN THỊ</th>
               <th scope="col" className="border-b border-line px-5 py-4">
                 <span className="sr-only">Thao tác</span>
@@ -150,9 +151,15 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                 </td>
                 <td className="border-b border-line-soft px-3 py-3.5">{RARITY_LABELS[p.rarity]}</td>
                 <td className="border-b border-line-soft px-3 py-3.5">{CONDITION_LABELS[p.condition]}</td>
-                <td className="border-b border-line-soft px-3 py-3.5 text-right">{formatVnd(p.price)}</td>
+                <td className="border-b border-line-soft px-3 py-3.5 text-right whitespace-nowrap">
+                  {formatVnd(p.price)}
+                  {p.variants.length > 1 && <span className="block text-[11px] text-muted">Box · Card</span>}
+                </td>
                 <td className={`border-b border-line-soft px-3 py-3.5 text-right whitespace-nowrap ${p.inStock ? "" : "text-accent"}`}>
-                  {p.isPreorder ? (p.inStock ? "Nhận đặt" : "Hết suất") : p.inStock ? "Còn hàng" : "Hết hàng"}
+                  {p.stock}
+                  {p.variants.length > 1 && (
+                    <span className="block text-[11px] text-muted">{p.variants.map((v) => `${PACKAGING_LABELS[v.kind]} ${v.stock}`).join(" · ")}</span>
+                  )}
                   {p.isPreorder && (
                     <span className="block text-[11px] tracking-[0.08em] text-muted">
                       PRE-ORDER{p.preorderEta ? ` · ${etaShort(p.preorderEta)}` : ""}

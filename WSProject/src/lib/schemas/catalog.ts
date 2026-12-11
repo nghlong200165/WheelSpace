@@ -1,8 +1,8 @@
 import { BRANDS, type Brand } from "../brands";
-import { CONDITIONS, RARITIES, type Condition, type Rarity } from "./product";
+import { CONDITIONS, PACKAGINGS, RARITIES, type Condition, type Packaging, type Rarity } from "./product";
 
-// Storefront product list filters, read from / written to the URL (?q=&brand=&rarity=&condition=&stock=&sort=&page=).
-// List filters (brand, rarity, condition, stock) can repeat: ?brand=Nissan&brand=Toyota.
+// Storefront product list filters, read from / written to the URL (?q=&brand=&rarity=&condition=&pack=&stock=&sort=&page=).
+// List filters (brand, rarity, condition, pack, stock) can repeat: ?brand=Nissan&brand=Toyota.
 
 export const CATALOG_PAGE_SIZE = 12;
 
@@ -30,6 +30,8 @@ export type CatalogFilter = {
   brands: Brand[];
   rarities: Rarity[];
   conditions: Condition[];
+  // Packaging: models that have that version (Box / Card).
+  packs: Packaging[];
   stock: StockFilter[];
   sort: CatalogSort;
   page: number;
@@ -57,6 +59,7 @@ export function parseCatalogParams(params: RawParams): CatalogFilter {
     brands: pickAll(list(params.brand), BRANDS),
     rarities: pickAll(rarityValues, RARITIES),
     conditions: pickAll(list(params.condition), CONDITIONS),
+    packs: pickAll(list(params.pack), PACKAGINGS),
     stock: pickAll(list(params.stock), STOCK_FILTERS),
     sort: SORTS.includes(sort as CatalogSort) ? (sort as CatalogSort) : "newest",
     page: Number.isInteger(page) && page > 0 ? page : 1,
@@ -71,6 +74,7 @@ export function catalogHref(filter: CatalogFilter, changes: Partial<CatalogFilte
   f.brands.forEach((b) => params.append("brand", b));
   f.rarities.forEach((r) => params.append("rarity", r));
   f.conditions.forEach((c) => params.append("condition", c));
+  f.packs.forEach((p) => params.append("pack", p));
   f.stock.forEach((s) => params.append("stock", s));
   if (f.sort !== "newest") params.set("sort", f.sort);
   if (f.page > 1) params.set("page", String(f.page));
@@ -79,5 +83,5 @@ export function catalogHref(filter: CatalogFilter, changes: Partial<CatalogFilte
 }
 
 export function activeFilterCount(f: CatalogFilter): number {
-  return (f.q ? 1 : 0) + f.brands.length + f.rarities.length + f.conditions.length + f.stock.length;
+  return (f.q ? 1 : 0) + f.brands.length + f.rarities.length + f.conditions.length + f.packs.length + f.stock.length;
 }

@@ -9,6 +9,10 @@ import {
   CONDITIONS,
   CONDITION_LABELS,
   MAX_PRODUCT_IMAGES,
+  PACKAGINGS,
+  PACKAGING_HINTS,
+  PACKAGING_LABELS,
+  type Packaging,
   RARITIES,
   RARITY_LABELS,
   type Condition,
@@ -122,14 +126,6 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
                   </Link>
                 )}
               </div>
-              <TextField
-                label="Giá (₫) *"
-                name="price"
-                inputMode="numeric"
-                defaultValue={product?.price}
-                placeholder="350000"
-                error={errors.price}
-              />
             </div>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-[2fr_1fr]">
               <TextField label="Tên sản phẩm *" name="name" defaultValue={product?.name} error={errors.name} />
@@ -159,24 +155,6 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
                 options={CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABELS[c] }))}
                 error={errors.condition}
               />
-              {/* Availability only, no count (decision 2026-12-09): orders never change it. */}
-              <SelectField
-                label={preorder ? "Nhận đặt trước" : "Kho hàng"}
-                name="inStock"
-                defaultValue={product && !product.inStock ? "0" : "1"}
-                options={
-                  preorder
-                    ? [
-                        { value: "1", label: "Đang nhận đặt trước" },
-                        { value: "0", label: "Ngừng nhận (hết suất)" },
-                      ]
-                    : [
-                        { value: "1", label: "Còn hàng" },
-                        { value: "0", label: "Hết hàng (nhận order)" },
-                      ]
-                }
-                error={errors.inStock}
-              />
             </div>
             <TextAreaField
               label="Ghi chú tình trạng"
@@ -187,6 +165,10 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
               error={errors.conditionNote}
             />
             <TextAreaField label="Mô tả" name="description" rows={4} defaultValue={product?.description} error={errors.description} />
+          </Panel>
+
+          <Panel title="PHIÊN BẢN ĐÓNG GÓI">
+            <VariantFields product={product} preorder={preorder} errors={errors} />
           </Panel>
 
           <Panel title="ẢNH SẢN PHẨM">
@@ -204,8 +186,7 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
             &quot;Mới về&quot;.
           </p>
           <p className="text-xs leading-relaxed text-muted">
-            Đặt hàng không tự trừ kho. Bán hết thì chọn &quot;Hết hàng&quot;: trang sản phẩm đổi nút &quot;Mua&quot; thành
-            &quot;Nhắn tin để order&quot;.
+            Khi tồn kho về 0, trang sản phẩm tự đổi nút &quot;Mua&quot; thành &quot;Nhắn tin để order&quot;.
           </p>
 
           <h2 className="mt-4 border-t border-line pt-6 text-xs font-medium tracking-eyebrow">PRE-ORDER</h2>
@@ -232,5 +213,75 @@ export function ProductForm({ product }: { product?: ProductDTO }) {
         </aside>
       </div>
     </form>
+  );
+}
+
+// Box and Card, each switched on with its own price and stock count (decision 2026-12-09). Orders take
+// from the count of the version bought; cancelling gives it back. A Mini GT model usually comes in
+// both, so a new product starts with Box and Card on; untick the one it does not have.
+function VariantFields({
+  product,
+  preorder,
+  errors,
+}: {
+  product?: ProductDTO;
+  preorder: boolean;
+  errors: Record<string, string>;
+}) {
+  const saved = (kind: Packaging) => product?.variants.find((v) => v.kind === kind);
+  const [enabled, setEnabled] = useState<Record<Packaging, boolean>>({
+    box: product ? !!saved("box") : true,
+    card: product ? !!saved("card") : true,
+  });
+  // Errors come back as "variants.<index>.price", the index counting only the versions switched on.
+  const index = (kind: Packaging) => PACKAGINGS.filter((k) => enabled[k]).indexOf(kind);
+  const errorFor = (kind: Packaging) => errors[`variants.${index(kind)}.price`];
+  const stockErrorFor = (kind: Packaging) => errors[`variants.${index(kind)}.stock`];
+
+  return (
+    <div className="flex flex-col gap-4">
+      {PACKAGINGS.map((kind) => (
+        <div key={kind} className="flex flex-col gap-4 border border-line-soft p-4 sm:flex-row sm:items-start">
+          <label className="flex min-w-40 cursor-pointer items-center gap-3 pt-2 text-sm">
+            <input
+              type="checkbox"
+              name={`${kind}Enabled`}
+              checked={enabled[kind]}
+              onChange={(e) => setEnabled((prev) => ({ ...prev, [kind]: e.target.checked }))}
+              className="size-5 accent-ink"
+            />
+            <span className="flex flex-col">
+              <span className="font-medium">{PACKAGING_LABELS[kind]}</span>
+              <span className="text-xs text-muted">{PACKAGING_HINTS[kind]}</span>
+            </span>
+          </label>
+          {enabled[kind] && (
+            <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
+              <TextField
+                label="Giá (₫) *"
+                name={`${kind}Price`}
+                inputMode="numeric"
+                defaultValue={saved(kind)?.price ?? (kind === "box" ? undefined : product?.price)}
+                placeholder="350000"
+                error={errorFor(kind)}
+              />
+              <TextField
+                label={preorder ? "Số suất pre-order *" : "Số lượng tồn *"}
+                name={`${kind}Stock`}
+                type="number"
+                min={0}
+                defaultValue={saved(kind)?.stock ?? (product ? 0 : 1)}
+                error={stockErrorFor(kind)}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+      {errors.variants && <span className="text-xs text-accent">{errors.variants}</span>}
+      <p className="text-xs leading-relaxed text-muted">
+        Có cả hai thì khách chọn Box / Card ở trang sản phẩm, thẻ sản phẩm ghi &quot;từ&quot; giá thấp hơn. Đặt hàng tự trừ số lượng
+        của bản được mua, hủy đơn tự cộng lại. Bản nào về 0 thì trang sản phẩm đổi sang &quot;Nhắn tin để order&quot;.
+      </p>
+    </div>
   );
 }

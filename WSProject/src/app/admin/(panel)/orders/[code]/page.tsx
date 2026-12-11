@@ -10,7 +10,7 @@ import { requireAdmin } from "@/server/auth/session";
 import { getOrderForAdmin } from "@/server/services/orders";
 import { formatOrderTime, formatVnd } from "@/lib/format";
 import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/schemas/order";
-import { preorderNote } from "@/lib/preorder";
+import { packagingNote, preorderNote } from "@/lib/preorder";
 import { productHref } from "@/lib/slug";
 
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[code]">): Promise<Metadata> {
@@ -58,7 +58,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
           <Panel title="SẢN PHẨM">
             <ul className="flex flex-col">
               {order.items.map((item) => (
-                <li key={item.code} className="flex items-center gap-4 border-b border-line-soft py-3.5 last:border-0">
+                <li key={`${item.code}-${item.packaging}`} className="flex items-center gap-4 border-b border-line-soft py-3.5 last:border-0">
                   <div className="relative aspect-4/3 w-20 shrink-0 overflow-hidden bg-placeholder">
                     {item.image && <Image src={item.image} alt="" fill sizes="80px" className="object-cover" />}
                   </div>
@@ -67,7 +67,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                       {item.name}
                     </Link>
                     <span className="text-xs text-muted tabular-nums">
-                      {item.code} · {formatVnd(item.price)} × {item.quantity}
+                      {item.code}{packagingNote(item) && <strong className="font-medium text-ink"> · {packagingNote(item)}</strong>} · {formatVnd(item.price)} × {item.quantity}
                     </span>
                     {preorderNote(item) && <span className="text-xs font-medium text-accent">{preorderNote(item)}</span>}
                   </div>
@@ -98,6 +98,9 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                 </dd>
               </div>
             </dl>
+            {!order.stockDeducted && (
+              <p className="text-xs text-muted">Đơn này không trừ tồn kho lúc đặt (đơn mẫu hoặc đặt khi chưa đếm tồn kho), hủy đơn sẽ không cộng lại kho.</p>
+            )}
           </Panel>
         </div>
 

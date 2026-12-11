@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { RoadLoader } from "@/components/motion/MiniCar";
 import { getCartProductsAction } from "@/server/actions/cart";
-import { MAX_QUANTITY, setCartQuantity, useCart, type CartLine } from "@/lib/cart";
+import { setCartQuantity, useCart, type CartLine } from "@/lib/cart";
 import { formatVnd } from "@/lib/format";
 import type { ShippingFees } from "@/lib/shipping";
 import { productHref } from "@/lib/slug";
-import type { CartProductDTO } from "@/lib/schemas/product";
+import { PACKAGING_LABELS, findVariant, type CartProductDTO, type Variant } from "@/lib/schemas/product";
 import { EmptyState } from "./EmptyState";
 import { ArrowRightIcon, ChatIcon } from "./icons";
 import { preorderNote } from "@/lib/preorder";
@@ -34,8 +34,9 @@ export function CartView({ shippingFees, freeShippingThreshold, messengerUrl, co
   // The server render can't see localStorage; show the skeleton until the browser takes over.
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [known, setKnown] = useState<Known>({});
+  const [notices, setNotices] = useState<string[]>([]);
 
-  const missing = lines.filter((l) => !(l.productId in known)).map((l) => l.productId);
+  const missing = [...new Set(lines.filter((l) => !(l.productId in known)).map((l) => l.productId))];
   const missingKey = missing.join(",");
 
   useEffect(() => {
@@ -47,14 +48,26 @@ export function CartView({ shippingFees, freeShippingThreshold, messengerUrl, co
       const byId = new Map(products.map((p) => [p.id, p]));
       const found: Known = Object.fromEntries(ids.map((id) => [id, byId.get(id) ?? null]));
       setKnown((prev) => ({ ...prev, ...found }));
+      // Less stock than the customer picked: lower the quantity and say so.
+      const lowered: string[] = [];
+      for (const line of lines) {
+        const product = byId.get(line.productId);
+        const variant = product && findVariant(product, line.pack);
+        if (product?.available && variant && variant.stock > 0 && line.quantity > variant.stock) {
+          setCartQuantity(line.productId, line.pack, variant.stock);
+          lowered.push(`${product.name} (${PACKAGING_LABELS[line.pack]}): kho chỉ còn ${variant.stock} chiếc, số lượng đã được giảm lại.`);
+        }
+      }
+      if (lowered.length) setNotices((prev) => [...prev, ...lowered]);
     });
     return () => {
       cancelled = true;
     };
     // Only refetch when new ids show up; quantity changes don't need fresh data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey]);
 
-  if (!hydrated || (lines.length > 0 && missing.length === lines.length)) return <CartSkeleton />;
+  if (!hydrated || (lines.length > 0 && lines.every((l) => !(l.productId in known)))) return <CartSkeleton />;
 
   if (lines.length === 0) {
     return (
@@ -71,9 +84,10 @@ export function CartView({ shippingFees, freeShippingThreshold, messengerUrl, co
 
   const buyable = lines.flatMap((line) => {
     const product = known[line.productId];
-    return product && isBuyable(product) ? [{ line, product }] : [];
+    const variant = product ? buyableVariant(product, line) : undefined;
+    return variant ? [{ line, variant }] : [];
   });
-  const subtotal = buyable.reduce((sum, { line, product }) => sum + product.price * line.quantity, 0);
+  const subtotal = buyable.reduce((sum, { line, variant }) => sum + variant.price * line.quantity, 0);
   const itemCount = buyable.reduce((sum, { line }) => sum + line.quantity, 0);
   // The address isn't known yet: show the range of fees; checkout computes the exact one.
   const freeShipping = freeShippingThreshold !== null && subtotal >= freeShippingThreshold;
@@ -85,10 +99,17 @@ export function CartView({ shippingFees, freeShippingThreshold, messengerUrl, co
   return (
     <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
       <div className="flex min-w-0 flex-col gap-6 lg:flex-[1.6]">
+        {notices.length > 0 && (
+          <div role="status" className="flex flex-col gap-1.5 border border-warning/40 bg-surface px-5 py-4 text-[13px] text-warning">
+            {notices.map((n) => (
+              <p key={n}>{n}</p>
+            ))}
+          </div>
+        )}
         <ul className="flex flex-col border-t border-line">
           {lines.map((line) => (
             <CartRow
-              key={line.productId}
+              key={`${line.productId}:${line.pack}`}
               line={line}
               product={known[line.productId]}
               messengerUrl={messengerUrl}
@@ -161,9 +182,11 @@ export function CartView({ shippingFees, freeShippingThreshold, messengerUrl, co
   );
 }
 
-// No stock counts (decision 2026-12-09): a line can be ordered while the admin marks it "còn hàng".
-function isBuyable(product: CartProductDTO): boolean {
-  return product.available && product.inStock;
+// A line can be ordered while its version (Box / Card) has stock. Returns that version, or undefined
+// when it can't be bought.
+function buyableVariant(product: CartProductDTO, line: CartLine): Variant | undefined {
+  const variant = findVariant(product, line.pack);
+  return product.available && variant?.inStock ? variant : undefined;
 }
 
 function CartRow({
@@ -196,7 +219,7 @@ function CartRow({
   const remove = (
     <button
       type="button"
-      onClick={() => setCartQuantity(line.productId, 0)}
+      onClick={() => setCartQuantity(line.productId, line.pack, 0)}
       className="cursor-pointer text-[13px] text-muted underline hover:text-ink"
     >
       Xóa
@@ -212,7 +235,8 @@ function CartRow({
     );
   }
 
-  const buyable = isBuyable(product);
+  const variant = findVariant(product, line.pack);
+  const buyable = buyableVariant(product, line) !== undefined;
   const href = productHref(product);
   const orderLink = messengerUrl || (contactPhone ? `tel:${contactPhone.replace(/\s/g, "")}` : "");
 
@@ -231,7 +255,7 @@ function CartRow({
         <div className="flex items-start justify-between gap-4">
           <div className={`flex min-w-0 flex-col gap-1 ${buyable ? "" : "text-muted"}`}>
             <span className="text-label tracking-[0.14em] text-muted">
-              {product.code} · {product.brand.toUpperCase()}
+              {product.code} · {product.brand.toUpperCase()} · <span className="text-ink">{PACKAGING_LABELS[line.pack].toUpperCase()}</span>
             </span>
             {product.available ? (
               <Link href={href} className="text-[15px] leading-snug font-medium">
@@ -240,12 +264,12 @@ function CartRow({
             ) : (
               <span className="text-[15px] leading-snug font-medium">{product.name}</span>
             )}
-            <span className="text-sm">{formatVnd(product.price)}</span>
+            {variant && <span className="text-sm">{formatVnd(variant.price)}</span>}
             {product.isPreorder && (
               <span className="text-xs text-muted">{preorderNote({ preorder: true, preorderEta: product.preorderEta })}</span>
             )}
           </div>
-          {buyable && <span className="shrink-0 text-[15px]">{formatVnd(product.price * line.quantity)}</span>}
+          {buyable && variant && <span className="shrink-0 text-[15px]">{formatVnd(variant.price * line.quantity)}</span>}
         </div>
 
         {buyable ? (
@@ -254,9 +278,9 @@ function CartRow({
               <QuantityInput
                 size="sm"
                 value={line.quantity}
-                max={MAX_QUANTITY}
+                max={variant?.stock ?? 1}
                 onChange={(n) => {
-                  setCartQuantity(line.productId, n);
+                  setCartQuantity(line.productId, line.pack, n);
                   setLimitWarning(false);
                 }}
                 onExceed={() => setLimitWarning(true)}
@@ -265,14 +289,14 @@ function CartRow({
             </div>
             {limitWarning && (
               <p role="alert" className="text-[13px] text-warning">
-                Mỗi mẫu đặt tối đa {MAX_QUANTITY} chiếc một lần. Cần nhiều hơn, hãy nhắn shop.
+                Bản này chỉ còn {variant?.stock} chiếc.
               </p>
             )}
           </>
         ) : (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <span className="text-[13px] text-muted">
-              ● {!product.available ? "Ngừng bán" : product.isPreorder ? "Hết suất pre-order" : "Tạm hết hàng"} · không tính vào đơn
+              ● {!product.available ? "Ngừng bán" : !variant ? `Không còn bản ${PACKAGING_LABELS[line.pack]}` : product.isPreorder ? "Hết suất pre-order" : "Tạm hết hàng"} · không tính vào đơn
             </span>
             {product.available && orderLink && (
               <a

@@ -2,13 +2,27 @@
 
 import { addToCart } from "@/lib/cart";
 import { announceCart, flyToCart } from "@/lib/fly-to-cart";
+import type { Packaging } from "@/lib/schemas/product";
 
 // Round "+" on a product card: adds one to the cart and flies the card picture into the header.
-export function QuickAdd({ productId, name, preorder = false }: { productId: string; name: string; preorder?: boolean }) {
+// Only shown for a model with a single packaging version: with Box and Card the customer picks on the product page.
+export function QuickAdd({
+  productId,
+  pack,
+  stock,
+  name,
+  preorder = false,
+}: {
+  productId: string;
+  pack: Packaging;
+  stock: number;
+  name: string;
+  preorder?: boolean;
+}) {
   function add(e: React.MouseEvent<HTMLButtonElement>) {
-    const added = addToCart(productId, 1);
+    const added = addToCart(productId, pack, 1, stock);
     if (added === 0) {
-      announceCart({ message: `Giỏ đã có tối đa số lượng cho ${name}.`, ok: false });
+      announceCart({ message: `Giỏ đã có đủ ${stock} ${preorder ? "suất pre-order" : "chiếc"} ${name} còn lại.`, ok: false });
       return;
     }
     const source = e.currentTarget.closest("[data-card]")?.querySelector("[data-fly-source]") ?? null;

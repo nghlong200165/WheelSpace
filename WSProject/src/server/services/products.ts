@@ -6,6 +6,8 @@ import { storage } from "../integrations/storage";
 import { ServiceError } from "./errors";
 import {
   MAX_PRODUCT_IMAGES,
+  PACKAGINGS,
+  type Variant,
   type CartProductDTO,
   type Condition,
   type ProductDTO,
@@ -20,7 +22,18 @@ import { normalizeMgtNumber, productSku } from "@/lib/sku";
 
 type LeanProduct = ProductDoc & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
 
+// Packaging versions as stored; documents from before versions read as one Box version.
+export function variantsOf(doc: Pick<LeanProduct, "variants" | "price" | "stock">): Variant[] {
+  const stored = doc.variants?.length ? doc.variants : [{ kind: "box", price: doc.price, stock: doc.stock }];
+  return PACKAGINGS.flatMap((kind) => {
+    const v = stored.find((x) => x.kind === kind);
+    return v ? [{ kind, price: v.price, stock: v.stock ?? 0, inStock: (v.stock ?? 0) > 0 }] : [];
+  });
+}
+
 function toDTO(doc: LeanProduct): ProductDTO {
+  const variants = variantsOf(doc);
+  const prices = variants.map((v) => v.price);
   return {
     id: doc._id.toString(),
     code: doc.code,
@@ -28,10 +41,13 @@ function toDTO(doc: LeanProduct): ProductDTO {
     name: doc.name,
     // Older documents may hold a brand outside the fixed list; show them as "Khác".
     brand: isBrand(doc.brand ?? "") ? (doc.brand as Brand) : "Khác",
-    price: doc.price,
+    variants,
+    price: Math.min(...prices),
+    maxPrice: Math.max(...prices),
     rarity: doc.rarity as Rarity,
     condition: doc.condition as Condition,
-    inStock: (doc.stock ?? 0) > 0,
+    stock: variants.reduce((sum, v) => sum + v.stock, 0),
+    inStock: variants.some((v) => v.inStock),
     conditionNote: doc.conditionNote ?? "",
     description: doc.description ?? "",
     images: [...(doc.images ?? [])],
@@ -45,9 +61,16 @@ function toDTO(doc: LeanProduct): ProductDTO {
   };
 }
 
-// Form input -> stored fields: availability is kept in `stock` as 1 / 0 (see models/Product.ts).
-function toDoc({ inStock, ...rest }: ProductInput) {
-  return { ...rest, stock: inStock ? 1 : 0 };
+// Form input -> stored fields: the versions, and the product-level `price` / `stock` (lowest price,
+// units of all versions) that sorting and filtering use (models/Product.ts).
+function toDoc({ variants, ...rest }: ProductInput) {
+  const ordered = PACKAGINGS.flatMap((kind) => variants.filter((v) => v.kind === kind));
+  return {
+    ...rest,
+    variants: ordered.map((v) => ({ kind: v.kind, price: v.price, stock: v.stock })),
+    price: Math.min(...ordered.map((v) => v.price)),
+    stock: ordered.reduce((sum, v) => sum + v.stock, 0),
+  };
 }
 
 function escapeRegex(text: string): string {
@@ -170,6 +193,11 @@ function storeQuery(filter: CatalogFilter, { ignoreBrands = false, ignoreStock =
   if (filter.rarities.length) query.rarity = { $in: filter.rarities };
   if (!ignoreBrands && filter.brands.length) query.brand = { $in: filter.brands };
   if (filter.conditions.length) query.condition = { $in: filter.conditions };
+  // Models with that packaging version; one without versions stored is a Box (see variantsOf).
+  // Both ticked = no filter.
+  if (filter.packs.length === 1) {
+    and.push(filter.packs[0] === "box" ? { $or: [{ "variants.kind": "box" }, { "variants.0": { $exists: false } }] } : { "variants.kind": "card" });
+  }
   // Every status ticked, or none = no stock filter.
   if (!ignoreStock && filter.stock.length > 0 && filter.stock.length < STOCK_FILTERS.length) {
     and.push({ $or: filter.stock.map((s) => STOCK_QUERIES[s]) });
@@ -323,7 +351,7 @@ export async function listCartProducts(ids: string[]): Promise<CartProductDTO[]>
   if (valid.length === 0) return [];
   await connectDb();
   const docs = await Product.find({ _id: { $in: valid } })
-    .select("code name brand price stock images isVisible isPreorder preorderEta")
+    .select("code name brand price stock variants images isVisible isPreorder preorderEta")
     .lean<LeanProduct[]>();
   return docs.map((doc) => {
     const available = doc.isVisible ?? true;
@@ -332,8 +360,8 @@ export async function listCartProducts(ids: string[]): Promise<CartProductDTO[]>
       code: doc.code,
       name: doc.name,
       brand: isBrand(doc.brand ?? "") ? (doc.brand as Brand) : "Khác",
-      price: doc.price,
-      inStock: available && (doc.stock ?? 0) > 0,
+      // A hidden product can't be bought in any version.
+      variants: variantsOf(doc).map((v) => (available ? v : { ...v, stock: 0, inStock: false })),
       isPreorder: doc.isPreorder ?? false,
       preorderEta: doc.preorderEta ?? "",
       image: doc.images?.[0] ?? null,

@@ -1,6 +1,6 @@
 import "server-only";
 import { Schema, deleteModel, model, models, type InferSchemaType, type Model } from "mongoose";
-import { CONDITIONS, RARITIES } from "@/lib/schemas/product";
+import { CONDITIONS, PACKAGINGS, RARITIES } from "@/lib/schemas/product";
 
 const productSchema = new Schema(
   {
@@ -12,8 +12,7 @@ const productSchema = new Schema(
     price: { type: Number, required: true, min: 0 },
     rarity: { type: String, enum: RARITIES, required: true, default: "normal" },
     condition: { type: String, enum: CONDITIONS, required: true, default: "new" },
-    // Availability only: > 0 = còn hàng, 0 = hết hàng (decision 2026-12-09). The admin writes 1 or 0;
-    // older documents may hold real counts, which still read as "còn hàng". Orders never change it.
+    // Units of all packaging versions together (see variants). Orders take stock, cancelling gives it back.
     stock: { type: Number, required: true, min: 0, default: 0 },
     conditionNote: { type: String, default: "" },
     description: { type: String, default: "" },
@@ -21,8 +20,15 @@ const productSchema = new Schema(
     isVisible: { type: Boolean, default: true },
     isNewArrival: { type: Boolean, default: false },
     isFeatured: { type: Boolean, default: false },
-    // Pre-order: stock > 0 = still taking pre-orders; preorderEta is "YYYY-MM" / "YYYY-Qn" / "".
+    // Pre-order: stock counts the places left; preorderEta is "YYYY-MM" / "YYYY-Qn" / "".
     isPreorder: { type: Boolean, default: false },
+    // Packaging versions (Box / Card), each with its price and stock. `price` and `stock` above mirror
+    // them (lowest price, units of all versions) for sorting and filtering. Documents from before
+    // versions have none and read as one Box version with `price` / `stock`.
+    variants: {
+      type: [{ kind: { type: String, enum: PACKAGINGS, required: true }, price: { type: Number, required: true, min: 0 }, stock: { type: Number, default: 0, min: 0 }, _id: false }],
+      default: undefined,
+    },
     preorderEta: { type: String, default: "" },
   },
   { timestamps: true },

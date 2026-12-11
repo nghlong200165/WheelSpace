@@ -2,27 +2,45 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { MAX_QUANTITY, addToCart, useCart } from "@/lib/cart";
+import { addToCart, useCart } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly-to-cart";
+import type { Packaging } from "@/lib/schemas/product";
 import { QuantityInput } from "./QuantityInput";
 
-// Quantity picker + "Thêm vào giỏ" (or "Đặt trước" for a pre-order). No stock count to respect
-// (decision 2026-12-09): the only cap is the cart's MAX_QUANTITY per model.
-export function AddToCart({ productId, preorder = false }: { productId: string; preorder?: boolean }) {
-  const inCart = useCart().find((l) => l.productId === productId)?.quantity ?? 0;
-  const room = Math.max(MAX_QUANTITY - inCart, 0);
+// Quantity picker + "Thêm vào giỏ" (or "Đặt trước" for a pre-order) for one packaging version. Never
+// lets the cart exceed that version's stock shown on the page (the server checks stock again at
+// checkout) and says so when the customer asks for more. For a pre-order, stock is the places left.
+export function AddToCart({
+  productId,
+  pack,
+  stock,
+  preorder = false,
+}: {
+  productId: string;
+  pack: Packaging;
+  stock: number;
+  preorder?: boolean;
+}) {
+  const unit = preorder ? "suất" : "chiếc";
+  const inCart = useCart().find((l) => l.productId === productId && l.pack === pack)?.quantity ?? 0;
+  const room = Math.max(stock - inCart, 0);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const qty = Math.min(quantity, Math.max(room, 1));
-  const limitText = `Mỗi mẫu đặt tối đa ${MAX_QUANTITY} chiếc một lần. Cần nhiều hơn, hãy nhắn shop.`;
+
+  function limitText(): string {
+    if (room === 0) return `Giỏ của bạn đã có đủ ${stock} ${unit} còn lại của bản này.`;
+    if (inCart > 0) return `Bản này còn ${stock} ${unit}, giỏ của bạn đã có ${inCart} nên chỉ thêm được ${room}.`;
+    return `Bản này chỉ còn ${stock} ${unit}.`;
+  }
 
   function add() {
     if (room === 0) {
-      setWarning(limitText);
+      setWarning(limitText());
       return;
     }
-    const added = addToCart(productId, qty);
+    const added = addToCart(productId, pack, qty, stock);
     flyToCart(document.querySelector("[data-gallery-main]"));
     setMessage(`Đã thêm ${added} sản phẩm vào giỏ${preorder ? " (pre-order)" : ""}.`);
     setWarning(null);
@@ -40,7 +58,7 @@ export function AddToCart({ productId, preorder = false }: { productId: string; 
             setWarning(null);
             setMessage(null);
           }}
-          onExceed={() => setWarning(limitText)}
+          onExceed={() => setWarning(limitText())}
         />
         <button
           type="button"
@@ -57,7 +75,7 @@ export function AddToCart({ productId, preorder = false }: { productId: string; 
       )}
       {inCart > 0 && (
         <span className="text-[13px] text-muted">
-          Trong giỏ: {inCart} chiếc ·{" "}
+          Trong giỏ: {inCart} / {stock} {unit} ·{" "}
           <Link href="/cart" className="text-ink underline">
             Xem giỏ hàng
           </Link>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PACKAGINGS, type Packaging } from "./product";
 import { PROVINCES } from "@/lib/provinces";
 
 // transfer: bank transfer to the shop account shown as a QR code; staff confirm it by hand.
@@ -52,6 +53,8 @@ export const checkoutInputSchema = z.object({
     .array(
       z.object({
         productId: z.string().min(1),
+        // Packaging version (Box / Card); carts saved before versions send none and mean Box.
+        pack: z.enum(PACKAGINGS).default("box"),
         quantity: z.number().int().min(1).max(99),
       }),
     )
@@ -121,6 +124,8 @@ export type OrderItemDTO = {
   price: number;
   quantity: number;
   image: string | null;
+  // Packaging version ordered; "" on orders from before versions.
+  packaging: Packaging | "";
   // Ordered as a pre-order, with the release announced at the time ("YYYY-MM" / "YYYY-Qn" / "").
   preorder: boolean;
   preorderEta: string;

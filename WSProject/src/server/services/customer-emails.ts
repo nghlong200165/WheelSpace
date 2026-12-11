@@ -5,7 +5,7 @@ import { SITE_LINK, esc, mailLayout, para } from "./mail-layout";
 import { getSettings } from "./settings";
 import { formatVnd } from "@/lib/format";
 import { PAYMENT_METHOD_LABELS, type OrderStatus } from "@/lib/schemas/order";
-import { preorderNote } from "@/lib/preorder";
+import { packagingNote, preorderNote } from "@/lib/preorder";
 import { SITE_URL } from "@/lib/site-url";
 
 // Emails to the customer about their order (decision 2026-12-04): one when it is placed, one each
@@ -37,7 +37,7 @@ function layout(title: string, body: string, code: string): string {
 function itemsTable(order: Order): string {
   const rows = order.items
     .map(
-      (i) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eeece6;font-size:14px">${esc(i.name)}<br><span style="font-size:12px;color:#6b6b6b">${esc(i.code)} × ${i.quantity}${preorderNote(i) ? ` · ${preorderNote(i)}` : ""}</span></td>
+      (i) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eeece6;font-size:14px">${esc(i.name)}<br><span style="font-size:12px;color:#6b6b6b">${esc(i.code)}${packagingNote(i) ? ` · ${packagingNote(i)}` : ""} × ${i.quantity}${preorderNote(i) ? ` · ${preorderNote(i)}` : ""}</span></td>
 <td align="right" style="padding:10px 0;border-bottom:1px solid #eeece6;font-size:14px;white-space:nowrap">${formatVnd(i.price * i.quantity)}</td></tr>`,
     )
     .join("");
@@ -51,7 +51,7 @@ ${sum("Tổng cộng", formatVnd(order.total), true)}</table></td></tr>`;
 
 function itemsText(order: Order): string {
   return [
-    ...order.items.map((i) => `- ${i.name} (${i.code}) x ${i.quantity}: ${formatVnd(i.price * i.quantity)}${preorderNote(i) ? ` [${preorderNote(i)}]` : ""}`),
+    ...order.items.map((i) => `- ${i.name} (${i.code}${packagingNote(i) ? `, ${packagingNote(i)}` : ""}) x ${i.quantity}: ${formatVnd(i.price * i.quantity)}${preorderNote(i) ? ` [${preorderNote(i)}]` : ""}`),
     `Tạm tính: ${formatVnd(order.subtotal)}`,
     `Phí giao hàng: ${order.shippingFee === 0 ? "Miễn phí" : formatVnd(order.shippingFee)}`,
     `Tổng cộng: ${formatVnd(order.total)}`,

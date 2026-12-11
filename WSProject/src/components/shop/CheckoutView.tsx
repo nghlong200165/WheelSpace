@@ -13,7 +13,7 @@ import { formatVnd } from "@/lib/format";
 import { PROVINCES, isProvince } from "@/lib/provinces";
 import { shippingFeeFor, type ShippingFees } from "@/lib/shipping";
 import type { PaymentMethod } from "@/lib/schemas/order";
-import type { CartProductDTO } from "@/lib/schemas/product";
+import { PACKAGING_LABELS, findVariant, type CartProductDTO } from "@/lib/schemas/product";
 import type { SavedAddress } from "@/lib/schemas/user";
 import { ArrowRightIcon } from "./icons";
 import { preorderNote } from "@/lib/preorder";
@@ -59,7 +59,7 @@ export function CheckoutView({
   // Shipping depends on the province, so the summary follows the select.
   const [province, setProvince] = useState(prefill && isProvince(prefill.province) ? prefill.province : "");
 
-  const idsKey = lines.map((l) => l.productId).join(",");
+  const idsKey = [...new Set(lines.map((l) => l.productId))].join(",");
   useEffect(() => {
     if (!idsKey) return;
     let cancelled = false;
@@ -74,13 +74,16 @@ export function CheckoutView({
 
   if (!hydrated || (lines.length > 0 && !products)) return <CheckoutSkeleton />;
 
-  // What can actually be ordered: lines still on sale and marked "còn hàng" (no stock counts).
+  // What can actually be ordered: lines still on sale whose version (Box / Card) has stock,
+  // quantities capped at that stock.
   const order = lines.flatMap((line) => {
     const p = products?.get(line.productId);
-    if (!p || !p.available || !p.inStock) return [];
-    return [{ product: p, quantity: line.quantity }];
+    const variant = p ? findVariant(p, line.pack) : undefined;
+    if (!p || !p.available || !variant?.inStock) return [];
+    return [{ product: p, pack: line.pack, price: variant.price, quantity: Math.min(line.quantity, variant.stock) }];
   });
-  const adjusted = lines.some((line) => order.find((o) => o.product.id === line.productId)?.quantity !== line.quantity);
+  const adjusted =
+    order.length !== lines.length || order.some((o) => o.quantity !== lines.find((l) => l.productId === o.product.id && l.pack === o.pack)?.quantity);
 
   if (order.length === 0) {
     return (
@@ -95,9 +98,9 @@ export function CheckoutView({
     );
   }
 
-  const subtotal = order.reduce((sum, o) => sum + o.product.price * o.quantity, 0);
+  const subtotal = order.reduce((sum, o) => sum + o.price * o.quantity, 0);
   const shipping = province ? shippingFeeFor(province, subtotal, { shippingFees, freeShippingThreshold }) : null;
-  const itemsJson = JSON.stringify(order.map((o) => ({ productId: o.product.id, quantity: o.quantity })));
+  const itemsJson = JSON.stringify(order.map((o) => ({ productId: o.product.id, pack: o.pack, quantity: o.quantity })));
 
   // Submit through a transition so React does not reset the form when validation fails.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -190,8 +193,8 @@ export function CheckoutView({
       <aside className="flex flex-col gap-6 border border-line bg-surface p-6 sm:p-8 lg:sticky lg:top-28 lg:flex-1">
         <h2 className="text-xs font-medium tracking-eyebrow">ĐƠN HÀNG ({order.reduce((s, o) => s + o.quantity, 0)} SẢN PHẨM)</h2>
         <ul className="flex flex-col gap-4">
-          {order.map(({ product, quantity }) => (
-            <li key={product.id} className="group/card flex items-center gap-4">
+          {order.map(({ product, pack, price, quantity }) => (
+            <li key={`${product.id}:${pack}`} className="group/card flex items-center gap-4">
               <div className="relative aspect-4/3 w-20 shrink-0 overflow-hidden bg-placeholder">
                 {product.image ? (
                   <Image src={product.image} alt="" fill sizes="80px" className="object-cover" />
@@ -202,13 +205,13 @@ export function CheckoutView({
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-sm">{product.name}</span>
                 <span className="text-xs text-muted tabular-nums">
-                  {formatVnd(product.price)} × {quantity}
+                  {PACKAGING_LABELS[pack]} · {formatVnd(price)} × {quantity}
                 </span>
                 {product.isPreorder && (
                   <span className="text-xs text-ink">{preorderNote({ preorder: true, preorderEta: product.preorderEta })}</span>
                 )}
               </div>
-              <span className="shrink-0 text-sm tabular-nums">{formatVnd(product.price * quantity)}</span>
+              <span className="shrink-0 text-sm tabular-nums">{formatVnd(price * quantity)}</span>
             </li>
           ))}
         </ul>

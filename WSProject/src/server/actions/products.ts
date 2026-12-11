@@ -6,7 +6,7 @@ import { requireAdmin } from "../auth/session";
 import { CACHE_TAGS } from "../cache-tags";
 import { createProduct, deleteProduct, updateProduct } from "../services/products";
 import { checkbox, digits, failedForm, invalidForm, text } from "./form-helpers";
-import { productInputSchema } from "@/lib/schemas/product";
+import { productInputSchema, PACKAGINGS } from "@/lib/schemas/product";
 import { joinEta } from "@/lib/preorder";
 import type { FormState } from "@/lib/form-state";
 
@@ -26,10 +26,14 @@ export async function saveProductAction(_prev: FormState, formData: FormData): P
     mgtNumber: text(formData, "mgtNumber"),
     name: text(formData, "name"),
     brand: text(formData, "brand"),
-    price: digits(formData, "price"),
     rarity: text(formData, "rarity"),
     condition: text(formData, "condition"),
-    inStock: text(formData, "inStock") !== "0",
+    // Box / Card ticked in the form, each with its price and stock count.
+    variants: PACKAGINGS.filter((kind) => checkbox(formData, `${kind}Enabled`)).map((kind) => ({
+      kind,
+      price: digits(formData, `${kind}Price`),
+      stock: digits(formData, `${kind}Stock`),
+    })),
     conditionNote: text(formData, "conditionNote"),
     description: text(formData, "description"),
     images: keptImages(formData),

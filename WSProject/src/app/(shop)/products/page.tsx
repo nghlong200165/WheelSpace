@@ -22,7 +22,7 @@ import {
   parseCatalogParams,
   type CatalogFilter,
 } from "@/lib/schemas/catalog";
-import { CONDITIONS, CONDITION_LABELS, RARITIES, RARITY_LABELS } from "@/lib/schemas/product";
+import { CONDITIONS, CONDITION_LABELS, PACKAGINGS, PACKAGING_HINTS, PACKAGING_LABELS, RARITIES, RARITY_LABELS } from "@/lib/schemas/product";
 
 export const metadata: Metadata = {
   title: "Sản phẩm",
@@ -143,6 +143,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/products">[
               options={CONDITIONS.map((c) => [c, CONDITION_LABELS[c]])}
               checked={filter.conditions}
             />
+            <CheckboxGroup legend="ĐÓNG GÓI" name="pack" options={PACKAGINGS.map((p) => [p, `${PACKAGING_LABELS[p]} (${PACKAGING_HINTS[p].toLowerCase()})`])} checked={filter.packs} />
             <CheckboxGroup legend="KHO HÀNG" name="stock" options={STOCK_FILTERS.map((s) => [s, STOCK_LABELS[s]])} checked={filter.stock} />
             <div className="flex flex-col gap-3">
               <FilterSubmitButton />

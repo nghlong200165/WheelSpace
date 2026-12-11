@@ -16,8 +16,11 @@ import { DEFAULT_SETTINGS } from "@/lib/schemas/settings";
 import type { OrderStatus } from "@/lib/schemas/order";
 import { defaultShippingFee } from "@/lib/shipping";
 
-// `stock` here is only "in stock or not" (> 0), like the stored field (decision 2026-12-09).
-type SampleProduct = { code: string; stock: number } & Pick<ProductInput, "name" | "brand" | "price" | "rarity" | "condition"> &
+// `price` and `stock` are the Box version; `card` adds a Card version with its own price and stock.
+type SampleProduct = { code: string; price: number; stock: number; card?: { price: number; stock: number } } & Pick<
+  ProductInput,
+  "name" | "brand" | "rarity" | "condition"
+> &
   Partial<ProductInput>;
 
 // Sample data only: names are real models, codes and prices are placeholders. The codes are not real
@@ -33,6 +36,8 @@ const SAMPLE_PRODUCTS: SampleProduct[] = [
   { code: "MGT-DEMO-08", name: "Nissan GT-R Nismo", brand: "Nissan", price: 380000, rarity: "chase", condition: "like_new", stock: 0 },
   { code: "MGT-DEMO-09", name: "Toyota AE86 Sprinter Trueno", brand: "Toyota", price: 290000, rarity: "normal", condition: "new", stock: 4 },
   { code: "MGT-DEMO-10", name: "Mercedes-AMG GT3", brand: "Mercedes-AMG", price: 310000, rarity: "normal", condition: "new", stock: 2, isVisible: false },
+  // Both packaging versions, different stock: shows the Box / Card picker.
+  { code: "MGT-DEMO-12", name: "Nissan Skyline GT-R (R34) Z-Tune", brand: "Nissan", price: 420000, rarity: "normal", condition: "new", stock: 2, card: { price: 360000, stock: 6 }, isNewArrival: true },
 ];
 
 function isLocalUri(uri: string): boolean {
@@ -87,9 +92,11 @@ async function main() {
     console.log(`Products: ${existing} already exist, skipped (use --reset to replace)`);
   } else {
     const sampleSchema = productInputSchema.omit({ mgtNumber: true });
-    const docs = SAMPLE_PRODUCTS.map(({ stock, ...p }) => {
-      const { inStock, ...fields } = sampleSchema.parse({ ...p, inStock: stock > 0 });
-      return { ...fields, code: p.code, stock: inStock ? 1 : 0 };
+    const docs = SAMPLE_PRODUCTS.map(({ price, stock, card, ...p }) => {
+      const variants = [{ kind: "box" as const, price, stock }, ...(card ? [{ kind: "card" as const, ...card }] : [])];
+      const fields = sampleSchema.parse({ ...p, variants });
+      // Product-level price / stock mirror the versions (lowest price, all units), see models/Product.ts.
+      return { ...fields, code: p.code, price: Math.min(...variants.map((v) => v.price)), stock: variants.reduce((n, v) => n + v.stock, 0) };
     });
     await Product.insertMany(docs);
     console.log(`Products: inserted ${docs.length} samples`);

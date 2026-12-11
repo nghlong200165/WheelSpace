@@ -15,7 +15,7 @@ import {
 } from "@/lib/schemas/order";
 import { ArrowRightIcon, ChatIcon } from "./icons";
 import { OrderTrack } from "./OrderTrack";
-import { preorderNote } from "@/lib/preorder";
+import { packagingNote, preorderNote } from "@/lib/preorder";
 import { TransferInstructions } from "./TransferInstructions";
 
 const INITIAL: OrderLookupState = {};
@@ -112,7 +112,7 @@ function OrderResult({ order, messengerUrl, bank }: { order: OrderLookupDTO; mes
       <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr]">
         <ul className="flex flex-col border-t border-line">
           {order.items.map((item) => (
-            <li key={item.code} className="flex items-center gap-4 border-b border-line py-5 sm:gap-6">
+            <li key={`${item.code}-${item.packaging}`} className="flex items-center gap-4 border-b border-line py-5 sm:gap-6">
               <div className="relative aspect-4/3 w-20 shrink-0 overflow-hidden bg-placeholder sm:w-28">
                 {item.image && <Image src={item.image} alt="" fill sizes="112px" className="object-cover" />}
               </div>
@@ -120,7 +120,7 @@ function OrderResult({ order, messengerUrl, bank }: { order: OrderLookupDTO; mes
                 <span className="text-label tracking-[0.14em] text-muted">{item.code}</span>
                 <span className="text-[15px] leading-snug">{item.name}</span>
                 <span className="text-[13px] text-muted tabular-nums">
-                  {formatVnd(item.price)} × {item.quantity}
+                  {packagingNote(item) && `${packagingNote(item)} · `}{formatVnd(item.price)} × {item.quantity}
                 </span>
                 {preorderNote(item) && <span className="text-xs text-ink">{preorderNote(item)}</span>}
               </div>

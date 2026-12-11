@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { passwordProblem } from "@/lib/password-strength";
 import { PROVINCES } from "@/lib/provinces";
+import { checkWard, withCanonicalWard } from "@/lib/wards";
 import { phoneSchema } from "./order";
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -68,13 +69,17 @@ export const passwordChangeSchema = z
   .refine((v) => v.newPassword === v.confirmPassword, { path: ["confirmPassword"], message: "Mật khẩu nhập lại không khớp" });
 
 // Default shipping address saved on the customer's account (pre-fills checkout).
-export const addressInputSchema = z.object({
-  name: z.string().trim().min(1, "Nhập họ tên").max(120),
-  phone: phoneSchema,
-  province: z.enum(PROVINCES, { error: "Chọn tỉnh / thành phố" }),
-  ward: z.string().trim().min(1, "Nhập phường / xã").max(120),
-  address: z.string().trim().min(1, "Nhập địa chỉ").max(300),
-});
+export const addressInputSchema = z
+  .object({
+    name: z.string().trim().min(1, "Nhập họ tên").max(120),
+    phone: phoneSchema,
+    province: z.enum(PROVINCES, { error: "Chọn tỉnh / thành phố" }),
+    ward: z.string().trim().min(1, "Nhập phường / xã").max(120),
+    address: z.string().trim().min(1, "Nhập địa chỉ").max(300),
+  })
+  // TP.HCM: ward from the post-2025 list, stored under its official name (src/lib/wards).
+  .superRefine(checkWard)
+  .transform(withCanonicalWard);
 
 export type AddressInput = z.infer<typeof addressInputSchema>;
 // A saved address as read back: older ones may hold free-text provinces from before the list.

@@ -17,6 +17,7 @@ import { PACKAGING_LABELS, findVariant, type CartProductDTO } from "@/lib/schema
 import type { SavedAddress } from "@/lib/schemas/user";
 import { ArrowRightIcon } from "./icons";
 import { preorderNote } from "@/lib/preorder";
+import { WardField } from "./WardField";
 import { SpecPlate } from "./SpecPlate";
 
 type Props = {
@@ -152,7 +153,14 @@ export function CheckoutView({
               onChange={(e) => setProvince(e.target.value)}
               error={errors.province}
             />
-            <TextField label="Phường / Xã *" name="ward" defaultValue={prefill?.ward} error={errors.ward} />
+            {/* Keyed by province: a ward typed for another province starts over. */}
+            <WardField
+              key={province}
+              province={province}
+              label="Phường / Xã *"
+              defaultValue={prefill && prefill.province === province ? prefill.ward : ""}
+              error={errors.ward}
+            />
           </div>
           <TextField
             label="Số nhà, tên đường *"

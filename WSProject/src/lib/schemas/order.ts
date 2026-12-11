@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PACKAGINGS, type Packaging } from "./product";
+import { checkWard, withCanonicalWard } from "../wards";
 import { PROVINCES } from "@/lib/provinces";
 
 // transfer: bank transfer to the shop account shown as a QR code; staff confirm it by hand.
@@ -48,7 +49,10 @@ export const checkoutInputSchema = z.object({
     ward: z.string().trim().min(1, "Nhập phường / xã").max(120),
     address: z.string().trim().min(1, "Nhập địa chỉ").max(300),
     note: z.string().trim().max(500).default(""),
-  }),
+  })
+    // TP.HCM: ward from the post-2025 list, stored under its official name (src/lib/wards).
+    .superRefine(checkWard)
+    .transform(withCanonicalWard),
   items: z
     .array(
       z.object({
